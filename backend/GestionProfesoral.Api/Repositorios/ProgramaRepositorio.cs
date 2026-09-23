@@ -3,18 +3,18 @@ using GestionProfesoral.Api.Modelos;
 
 namespace GestionProfesoral.Api.Repositorios;
 
-// Persistencia de 'programa' con DAPPER y SQL ESCRITO A MANO:
+// Persistencia de `programa` con DAPPER y SQL ESCRITO A MANO (Artículo 2):
 // no hay Entity Framework ni nada que genere las consultas por nosotros —
 // si una consulta existe, está aquí, visible, y sus valores van con @parametro.
 //
-// Patrón de cada método:
+// Patrón de cada método (3_plan.md):
 //   using var conexion = _fabrica.Crear();   → su propia conexión
 //   await conexion.QueryAsync<T>(sql, ...)   → Dapper ejecuta y mapea la fila
-// 'using' = la conexión se cierra sola al salir del método, pase lo que pase.
+// `using` = la conexión se cierra sola al salir del método, pase lo que pase.
 public class ProgramaRepositorio : IRepositorioPrograma
 {
     // La fábrica de conexiones llega por inyección de dependencias: la cadena
-    // de conexión vive en la variable de entorno, jamás en este archivo.
+    // de conexión vive en la variable de entorno, jamás en este archivo (§5).
     private readonly SqlConnectionFactory _fabrica;
 
     public ProgramaRepositorio(SqlConnectionFactory fabrica)
@@ -61,7 +61,7 @@ public class ProgramaRepositorio : IRepositorioPrograma
     }
 
     // ------------------------------------------------------------------
-    // Total GLOBAL de activos — sin TOP, sin límite
+    // Total GLOBAL de activos — sin TOP, sin límite (C6)
     // ------------------------------------------------------------------
     public async Task<int> ContarActivosAsync()
     {
@@ -81,7 +81,7 @@ public class ProgramaRepositorio : IRepositorioPrograma
     public async Task<Programa?> ObtenerPorIdAsync(int id)
     {
         // activo = 1 en el WHERE: un retirado responde "no encontrado" desde
-        // afuera aunque la fila siga en la base.
+        // afuera aunque la fila siga en la base (C1 / Artículo 4).
         const string sql = $@"
             SELECT {Columnas}
             FROM   programa
@@ -94,7 +94,7 @@ public class ProgramaRepositorio : IRepositorioPrograma
     }
 
     // ------------------------------------------------------------------
-    // Crear — INSERT y el id que asignó el sistema
+    // Crear — INSERT y el id que asignó el sistema (IDENTITY / C2)
     // ------------------------------------------------------------------
     public async Task<int> CrearAsync(Programa programa)
     {
@@ -190,7 +190,7 @@ public class ProgramaRepositorio : IRepositorioPrograma
     }
 
     // ------------------------------------------------------------------
-    // DELETE — borrado LÓGICO: activo = 0, jamás un DELETE físico
+    // DELETE — borrado LÓGICO: activo = 0, jamás un DELETE físico (Artículo 4)
     // ------------------------------------------------------------------
     public async Task<int> RetirarAsync(int id)
     {

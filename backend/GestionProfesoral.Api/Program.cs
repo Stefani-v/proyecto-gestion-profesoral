@@ -7,7 +7,7 @@ using GestionProfesoral.Api.Servicios;
 using Microsoft.AspNetCore.Mvc;
 
 // Punto de entrada de la API.
-// Este archivo es el ÚNICO que conoce las clases concretas;
+// Artículo 3: este archivo es el ÚNICO que conoce las clases concretas;
 // todo lo demás (controladores, servicios, repositorios) trabaja con interfaces.
 var builder = WebApplication.CreateBuilder(args);
 
@@ -127,6 +127,8 @@ app.Run();
 // =====================================================================
 public sealed class ManejadorFechaOnly : SqlMapper.TypeHandler<DateOnly>
 {
+    // DateOnly no tiene hora: la conversión usa la medianoche, y con eso
+    // el motor guarda únicamente la parte de fecha en la columna DATE.
     public override void SetValue(IDbDataParameter parametro, DateOnly valor)
     {
         parametro.Value = valor.ToDateTime(TimeOnly.MinValue);

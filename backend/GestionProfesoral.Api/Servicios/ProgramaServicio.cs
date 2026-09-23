@@ -6,19 +6,19 @@ using System.Globalization;
 
 namespace GestionProfesoral.Api.Servicios;
 
-// Reglas de negocio de 'programa'.
+// Reglas de negocio de `programa` (Historias 1, 2 y 3 + 2_spec.md C5 y C6).
 // Aquí viven TODAS las validaciones de la versión: la base de datos no calcula
-// nada por su cuenta.
+// nada por su cuenta (5_data_model.md, "Frontera BD ↔ API").
 // No conoce HTTP ni el motor de datos: solo valida y delega en el repositorio.
 public class ProgramaServicio : IServicioPrograma
 {
-    // Los cuatro valores del CHECK de la columna tipo.
+    // Los cuatro valores del CHECK de la columna tipo (5_data_model.md).
     // Si llega otro → 422 ANTES de que el motor lo rechace con un 500.
     private static readonly string[] TiposPermitidos =
         { "pregrado", "especializacion", "maestria", "doctorado" };
 
     // El repositorio llega por inyección de dependencias como INTERFAZ:
-    // este servicio no sabe qué motor hay debajo.
+    // este servicio no sabe qué motor hay debajo (Artículo 3).
     private readonly IRepositorioPrograma _repositorio;
 
     public ProgramaServicio(IRepositorioPrograma repositorio)
@@ -27,7 +27,7 @@ public class ProgramaServicio : IServicioPrograma
     }
 
     // ------------------------------------------------------------------
-    // GET — listado paginado
+    // GET — listado paginado (Historia 8 / C6)
     // ------------------------------------------------------------------
     public async Task<PagedResult<Programa>> ListarAsync(string? limiteEnTexto)
     {
@@ -42,7 +42,7 @@ public class ProgramaServicio : IServicioPrograma
     // otras tablas del paso 1). Devuelve 20 cuando no se envió.
     private static int ValidarLimite(string? texto)
     {
-        // Sin parámetro.
+        // Sin parámetro → el default fijado en el Artículo 9 y C6.
         if (texto is null)
         {
             return 20;
@@ -72,7 +72,7 @@ public class ProgramaServicio : IServicioPrograma
     public async Task<Programa> ObtenerPorIdAsync(int id)
     {
         // El repositorio solo consulta activo = 1: un retirado "no existe"
-        // desde afuera, aunque la fila siga en la base.
+        // desde afuera (C1 / Artículo 4), aunque la fila siga en la base.
         Programa? programa = await _repositorio.ObtenerPorIdAsync(id);
 
         if (programa is null)
@@ -110,7 +110,7 @@ public class ProgramaServicio : IServicioPrograma
         // 3) Relación entre las dos fechas (solo si las dos se pudieron leer).
         ValidarRelacionFechas(detalles, fechaInicio, fechaCierre);
 
-        // 4) Contadores: si no llegan se asumen 0; si llegan negativos, 422.
+        // 4) Contadores: si no llegan se asumen 0; si llegan negativos, 422 (C5).
         int cohortes = peticion.Cohortes ?? 0;
         int graduados = peticion.Graduados ?? 0;
         ValidarNoNegativo(detalles, "cohortes", cohortes);
@@ -134,12 +134,12 @@ public class ProgramaServicio : IServicioPrograma
             Activo = true                       // nace activo (DEFAULT 1)
         };
 
-        programa.Id = await _repositorio.CrearAsync(programa);   // el ID lo asigna el sistema
+        programa.Id = await _repositorio.CrearAsync(programa);   // el ID lo asigna el sistema (C2)
         return programa;
     }
 
     // ------------------------------------------------------------------
-    // PUT — reemplazo COMPLETO
+    // PUT — reemplazo COMPLETO (Artículo 8 / C5 / D-v1-9)
     // ------------------------------------------------------------------
     public async Task<Programa> ReemplazarAsync(int id, ReemplazarProgramaPeticion peticion)
     {
@@ -154,9 +154,9 @@ public class ProgramaServicio : IServicioPrograma
         ValidarObligatorio(detalles, "facultad", peticion.Facultad);
 
         // LA DIFERENCIA CON EL POST: en un reemplazo completo, cohortes y
-        // graduados también se declaran. Si el cliente olvida
+        // graduados también se declaran (422 si faltan). Si el cliente olvida
         // mandarlos y los reasumiéramos en 0, un PUT "borraría en silencio" los
-        // contadores con los que sí contaban.
+        // contadores con los que sí contaban — justo lo que el Artículo 8 impide.
         if (peticion.Cohortes is null)
         {
             detalles.Add(new DetalleValidacion("cohortes", "El campo cohortes es obligatorio."));
@@ -202,7 +202,7 @@ public class ProgramaServicio : IServicioPrograma
 
         int filas = await _repositorio.ReemplazarAsync(programa);
 
-        // 0 filas = no existía o estaba retirado (activo = 0) → 404.
+        // 0 filas = no existía o estaba retirado (activo = 0) → 404 (C4).
         if (filas == 0)
         {
             throw new NoEncontradoExcepcion("No existe un programa con ese id.");
@@ -212,13 +212,13 @@ public class ProgramaServicio : IServicioPrograma
     }
 
     // ------------------------------------------------------------------
-    // PATCH — corrección PARCIAL
+    // PATCH — corrección PARCIAL (Historia 2)
     // ------------------------------------------------------------------
     public async Task<Programa> ActualizarParcialAsync(int id, ActualizarProgramaParcialPeticion peticion)
     {
         var detalles = new List<DetalleValidacion>();
 
-        // 'campos' lleva los nombres de los que el cliente SÍ envió: es lo que
+        // `campos` lleva los nombres de los que el cliente SÍ envió: es lo que
         // define qué columnas entran en el UPDATE del repositorio.
         var campos = new List<string>();
 
@@ -296,11 +296,11 @@ public class ProgramaServicio : IServicioPrograma
 
         // Regla de fechas sobre los valores EFECTIVOS: lo enviado manda y lo no
         // enviado se conserva. "Sigue validando la regla de fechas si se toca
-        // alguna de las dos".
+        // alguna de las dos" (6_contracts.md).
         DateOnly fechaInicioEfectiva = fechaInicioEnviada ?? existente.FechaInicio;
         DateOnly? fechaCierreEfectiva = fechaCierreEnviada ?? existente.FechaCierre;
-   
-        // Si la combinación efectiva viola la regla → 422 (la lista 'detalles'
+
+        // Si la combinación efectiva viola la regla → 422 (la lista `detalles`
         // estaba vacía: si tuviera contenido, el primer LanzarSiHayDetalles ya
         // habría lanzado antes de llegar hasta aquí).
         ValidarRelacionFechas(detalles, fechaInicioEfectiva, fechaCierreEfectiva);
@@ -328,12 +328,12 @@ public class ProgramaServicio : IServicioPrograma
     }
 
     // ------------------------------------------------------------------
-    // DELETE — retirar (borrado LÓGICO)
+    // DELETE — retirar (borrado LÓGICO, Historia 3 / Artículo 4)
     // ------------------------------------------------------------------
     public async Task RetirarAsync(int id)
     {
         // UPDATE ... SET activo = 0 WHERE id = @Id AND activo = 1
-        // Un segundo DELETE no matchea ninguna fila → 404.
+        // Un segundo DELETE no matchea ninguna fila → 404 (C4).
         int filas = await _repositorio.RetirarAsync(id);
 
         if (filas == 0)
@@ -342,7 +342,7 @@ public class ProgramaServicio : IServicioPrograma
         }
 
         // La fila NO se borra: sigue en la base para que la v2 pueda
-        // consultarla con un filtro explícito.
+        // consultarla con un filtro explícito (C1).
     }
 
     // ==================================================================
@@ -375,7 +375,7 @@ public class ProgramaServicio : IServicioPrograma
         }
     }
 
-    // Lee una fecha SOLO en formato estricto "YYYY-MM-DD". Cualquier otra
+    // Lee una fecha SOLO en formato estricto "YYYY-MM-DD" (C5). Cualquier otra
     // cosa ("15/01/1998", "2020-13-99", "ayer") → 422: el formato no se adivina.
     // Devuelve null si el campo no llegó (obligatorio → ya reportado; opcional → se omite).
     private static DateOnly? ParsearFecha(List<DetalleValidacion> detalles, string campo,
@@ -396,7 +396,7 @@ public class ProgramaServicio : IServicioPrograma
         return null;
     }
 
-    // fecha_cierre no puede ser anterior a fecha_inicio → 422.
+    // fecha_cierre no puede ser anterior a fecha_inicio (C5) → 422.
     private static void ValidarRelacionFechas(List<DetalleValidacion> detalles,
         DateOnly? fechaInicio, DateOnly? fechaCierre)
     {
@@ -407,7 +407,7 @@ public class ProgramaServicio : IServicioPrograma
         }
     }
 
-    // cohortes y graduados son enteros >= 0 → 422 si son negativos.
+    // cohortes y graduados son enteros >= 0 (C5) → 422 si son negativos.
     private static void ValidarNoNegativo(List<DetalleValidacion> detalles, string campo, int valor)
     {
         if (valor < 0)

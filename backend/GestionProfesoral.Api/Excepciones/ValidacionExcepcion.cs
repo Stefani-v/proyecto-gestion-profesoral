@@ -3,6 +3,7 @@ using GestionProfesoral.Api.Modelos;
 namespace GestionProfesoral.Api.Excepciones;
 
 // Se lanza cuando la petición tiene errores de validación.
+// El Middleware la traduce a HTTP 422 con el sobre {error, detalles} (Artículo 9).
 public class ValidacionExcepcion : Exception
 {
     // Detalle campo a campo: [{campo, mensaje}, ...] — así el frontend puede

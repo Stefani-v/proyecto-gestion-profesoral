@@ -5,13 +5,13 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace GestionProfesoral.Api.Controllers;
 
-// Endpoint ESPECÍFICO del recurso programas (metodología: nada de rutas
+// Endpoint ESPECÍFICO del recurso programas (metodología §6.1: nada de rutas
 // genéricas /api/{tabla}). Este controlador solo habla con la interfaz del
-// servicio: jamás toca SQL ni conoce Dapper.
+// servicio: jamás toca SQL ni conoce Dapper (Artículo 3).
 //
 // Este archivo NO tiene try/catch: las excepciones de negocio suben solas hasta
-// ManejadorErroresMiddleware, que las traduce a 422/404/409/500 con el sobre de errores.
-
+// ManejadorErroresMiddleware, que las traduce a 422/404/409/500 con el sobre
+// de errores del Artículo 9.
 [ApiController]                     // activa la validación del body → 422 vía Program.cs
 [Route("api/programas")]            // la ruta exacta que fija 6_contracts.md
 public class ProgramasController : ControllerBase
@@ -29,8 +29,8 @@ public class ProgramasController : ControllerBase
     [HttpGet]
     public async Task<IActionResult> Listar([FromQuery] string? limite)
     {
-        // 'limit' llega como TEXTO a propósito: así el servicio responde 422
-        // con los mensajes exactos del contrato para "abc", 0, -1 o 101.
+        // `limite` llega como TEXTO a propósito: así el servicio responde 422
+        // con los mensajes exactos del contrato para "abc", 0, -1 o 101 (C6).
         PagedResult<Programa> resultado = await _servicio.ListarAsync(limite);
 
         if (resultado.Datos.Count == 0)
