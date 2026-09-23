@@ -299,7 +299,12 @@ public class ProgramaServicio : IServicioPrograma
         // alguna de las dos".
         DateOnly fechaInicioEfectiva = fechaInicioEnviada ?? existente.FechaInicio;
         DateOnly? fechaCierreEfectiva = fechaCierreEnviada ?? existente.FechaCierre;
-        ValidarRelacionFechas(new List<DetalleValidacion>() { }.Tap(_ => { }), fechaInicioEfectiva, fechaCierreEfectiva);
+   
+        // Si la combinación efectiva viola la regla → 422 (la lista 'detalles'
+        // estaba vacía: si tuviera contenido, el primer LanzarSiHayDetalles ya
+        // habría lanzado antes de llegar hasta aquí).
+        ValidarRelacionFechas(detalles, fechaInicioEfectiva, fechaCierreEfectiva);
+        LanzarSiHayDetalles(detalles);
 
         // Se arma el objeto COMPLETO mezclando lo enviado sobre lo existente:
         // así el repositorio escribe una fila válida entera sin SQL dinámico.
