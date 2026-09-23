@@ -251,8 +251,9 @@ public class ProgramaServicio : IServicioPrograma
         DateOnly? fechaCierreEnviada = null;
         if (peticion.FechaCierre is not null)
         {
-            // "" en fechaCierre se toma como "vaciar el cierre" (null): en el PUT
-            // null ya tiene ese significado, y aquí se comporta igual.
+            // "vaciar el cierre" (dejarlo sin fecha) es semántica del PUT: en un
+            // PATCH, "" o un texto ilegible no vacía nada, simplemente no cambia
+            // el cierre (quédate con el existente — línea fechaCierreEfectiva).
             fechaCierreEnviada = ParsearFecha(detalles, "fechaCierre", peticion.FechaCierre,
                 "La fecha de cierre debe ser una fecha válida en formato YYYY-MM-DD.");
             campos.Add("fechaCierre");

@@ -7,10 +7,10 @@ namespace GestionProfesoral.Api.Repositorios;
 // no hay Entity Framework ni nada que genere las consultas por nosotros —
 // si una consulta existe, está aquí, visible, y sus valores van con @parametro.
 //
-// Patrón de cada método (3_plan.md):
-//   using var conexion = _fabrica.Crear();   → su propia conexión
-//   await conexion.QueryAsync<T>(sql, ...)   → Dapper ejecuta y mapea la fila
-// `using` = la conexión se cierra sola al salir del método, pase lo que pase.
+// D-v1-2 / D-v1-12: el patrón común ("abrir conexión + ejecutar Dapper +
+// mapear el resultado") vive en los métodos PROTEGIDOS de abajo. Cada
+// operación pública solo escribe SU SQL; el abrir la conexión no se repite
+// método a método, así que hay un solo lugar que conoce la fábrica.
 public class ProgramaRepositorio : IRepositorioPrograma
 {
     // La fábrica de conexiones llega por inyección de dependencias: la cadena
@@ -39,6 +39,42 @@ public class ProgramaRepositorio : IRepositorioPrograma
             facultad,
             activo";
 
+    // ==================================================================
+    // MÉTODOS PROTEGIDOS — el patrón común de D-v1-2 / D-v1-12
+    // Abren su propia conexión, ejecutan con Dapper y devuelven el resultado.
+    // Las operaciones públicas solo aportan el SQL; el resto ya está aquí.
+    // `using` = la conexión se cierra sola, pase lo que pase.
+    // ==================================================================
+
+    // Listado: fila → objeto, todas las coincidencias.
+    protected async Task<List<T>> EjecutarQueryAsync<T>(string sql, object? parametros = null)
+    {
+        using var conexion = _fabrica.Crear();                          // su propia conexión
+        IEnumerable<T> filas = await conexion.QueryAsync<T>(sql, parametros);
+        return filas.ToList();
+    }
+
+    // Una sola fila, o null si no hay (→ 404 en el servicio).
+    protected async Task<T?> EjecutarPrimeroAsync<T>(string sql, object? parametros = null)
+    {
+        using var conexion = _fabrica.Crear();
+        return await conexion.QueryFirstOrDefaultAsync<T?>(sql, parametros);
+    }
+
+    // Un valor único: COUNT(*), SCOPE_IDENTITY()…
+    protected async Task<T> EjecutarEscalarAsync<T>(string sql, object? parametros = null)
+    {
+        using var conexion = _fabrica.Crear();
+        return (await conexion.ExecuteScalarAsync<T>(sql, parametros))!;
+    }
+
+    // UPDATE / INSERT sin valor de retorno: devuelve las filas afectadas.
+    protected async Task<int> EjecutarUpdateAsync(string sql, object? parametros = null)
+    {
+        using var conexion = _fabrica.Crear();
+        return await conexion.ExecuteAsync(sql, parametros);
+    }
+
     // ------------------------------------------------------------------
     // Listado paginado — SOLO activos (Artículo 4: los inactivos no se listan)
     // ------------------------------------------------------------------
@@ -53,11 +89,7 @@ public class ProgramaRepositorio : IRepositorioPrograma
             WHERE  activo = 1
             ORDER  BY id;";
 
-        using var conexion = _fabrica.Crear();                                  // su propia conexión
-        IEnumerable<Programa> filas = await conexion.QueryAsync<Programa>(      // Dapper: fila → objeto
-            sql, new { limite });                                               // el único parámetro
-
-        return filas.ToList();
+        return await EjecutarQueryAsync<Programa>(sql, new { limite });
     }
 
     // ------------------------------------------------------------------
@@ -71,8 +103,7 @@ public class ProgramaRepositorio : IRepositorioPrograma
             FROM   programa
             WHERE  activo = 1;";
 
-        using var conexion = _fabrica.Crear();
-        return await conexion.ExecuteScalarAsync<int>(sql);   // un solo valor → ExecuteScalar
+        return await EjecutarEscalarAsync<int>(sql);
     }
 
     // ------------------------------------------------------------------
@@ -88,9 +119,7 @@ public class ProgramaRepositorio : IRepositorioPrograma
             WHERE  id = @id
               AND  activo = 1;";
 
-        using var conexion = _fabrica.Crear();
-        return await conexion.QueryFirstOrDefaultAsync<Programa>(   // null si no hay fila
-            sql, new { id });
+        return await EjecutarPrimeroAsync<Programa>(sql, new { id });
     }
 
     // ------------------------------------------------------------------
@@ -111,10 +140,8 @@ public class ProgramaRepositorio : IRepositorioPrograma
 
             SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
-        using var conexion = _fabrica.Crear();
-
         // Dapper toma cada propiedad del objeto como @parametro (Nombre → @Nombre).
-        return await conexion.ExecuteScalarAsync<int>(sql, programa);
+        return await EjecutarEscalarAsync<int>(sql, programa);
     }
 
     // ------------------------------------------------------------------
@@ -139,8 +166,7 @@ public class ProgramaRepositorio : IRepositorioPrograma
             WHERE  id = @Id
               AND  activo = 1;";
 
-        using var conexion = _fabrica.Crear();
-        return await conexion.ExecuteAsync(sql, programa);   // Execute → filas afectadas
+        return await EjecutarUpdateAsync(sql, programa);
     }
 
     // ------------------------------------------------------------------
@@ -185,8 +211,7 @@ public class ProgramaRepositorio : IRepositorioPrograma
             WHERE  id = @Id
               AND  activo = 1;";
 
-        using var conexion = _fabrica.Crear();
-        return await conexion.ExecuteAsync(sql, programa);
+        return await EjecutarUpdateAsync(sql, programa);
     }
 
     // ------------------------------------------------------------------
@@ -203,7 +228,6 @@ public class ProgramaRepositorio : IRepositorioPrograma
             WHERE  id = @id
               AND  activo = 1;";
 
-        using var conexion = _fabrica.Crear();
-        return await conexion.ExecuteAsync(sql, new { id });
+        return await EjecutarUpdateAsync(sql, new { id });
     }
 }
