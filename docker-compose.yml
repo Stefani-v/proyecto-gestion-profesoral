@@ -1,0 +1,67 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: gestion-profesoral-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Falta MSSQL_SA_PASSWORD en .env}
+      MSSQL_PID: Developer
+    ports:
+      - "21463:1433"          # 21463 en el host, 1433 dentro del contenedor
+    volumes:
+      - ./db:/scripts         # init.sh y gestion_profesoral.sql
+      - datos-mssql:/var/opt/mssql
+    # Esta entrada reemplaza el CMD por defecto para que SQL Server
+    # arranque, espere a estar listo y entonces ejecute db/init.sh UNA vez
+    # (es idempotente, ver db/init.sh). Así `docker compose up --build`
+    # deja la base creada y sembrada (Artículo 5).
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        /opt/mssql/bin/sqlservr &
+        for i in $$(seq 1 60); do
+          /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" >/dev/null 2>&1 && break
+          sleep 1
+        done
+        echo "[compose] SQL Server listo, ejecutando db/init.sh..."
+        bash /scripts/init.sh
+        wait
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  api:
+    build: ./backend
+    container_name: gestion-profesoral-api
+    ports:
+      - "8036:8080"           # 8036 en el host, 8080 dentro del contenedor
+    environment:
+      # "ConnectionStrings__Default" se lee como ConnectionStrings:Default
+      # en ASP.NET Core (Dapper la usa para abrir la conexión a la BD).
+      # $$ no se usa aquí: queremos el valor REAL desde .env.
+      ConnectionStrings__Default: "Server=sqlserver;Database=gestion_profesoral;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ASPNETCORE_HTTP_PORTS: "8080"
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app       # API en modo desarrollo: guardar un .cs recompila solo
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: gestion-profesoral-frontend
+    ports:
+      - "8034:5173"           # 8034 en el host, Vite en 5173 dentro del contenedor
+    depends_on:
+      - api
+    volumes:
+      - ./frontend:/app       # frontend en modo desarrollo: Vite recarga en caliente
+      - /app/node_modules     # volumen anónimo: no pisa las dependencias del build
+    restart: unless-stopped
+
+volumes:
+  datos-mssql:                # persiste la BD entre `down` y `up`; se borra con `down -v`
