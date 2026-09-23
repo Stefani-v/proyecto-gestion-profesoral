@@ -1,0 +1,20 @@
+# .gitattributes — control de finales de línea por tipo de archivo
+#
+# ¿Por qué existe? db/init.sh es un script bash y bash NO tolera CRLF:
+# con "\r" suelto truena con "$'\r': command not found" y el init de
+# SQL Server no corre. Sin este archivo, git en Windows (autocrlf=true)
+# reescribía el script con CRLF al clonar o hacer rebase.
+#
+# * text=auto
+#   git normaliza a LF DENTRO del repo sin importar la config local de
+#   cada persona: nadie puede contaminar el historial con CRLF, aunque
+#   tenga core.autocrlf=false.
+#
+# *.sh text eol=lf
+#   Los scripts bash se clonan SIEMPRE con LF, en cualquier sistema y
+#   con cualquier core.autocrlf: es la línea que protege el init.
+#
+# El resto de archivos (.cs, .sql, .md…) sigue la config de cada quien.
+
+* text=auto
+*.sh text eol=lf
