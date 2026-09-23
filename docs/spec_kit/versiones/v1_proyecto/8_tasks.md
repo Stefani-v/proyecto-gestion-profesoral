@@ -74,6 +74,37 @@ escribe la decisión de estructura, y después se repite en las otras cuatro.
     manejo de errores 422 por campo + aviso cuando la API no responde.
     Verificar: bloque "Frontend" del quickstart.
 
+### Historia 10 — estado al 2026-09-23 (rama-sofia)
+
+**Hecho y commiteado** (`a34dd0c feat(frontend)`):
+
+- `src/services/api.ts` + `src/services/recursos.ts`: cliente HTTP genérico
+  (timeout 8s, 204 → `undefined`, 422 → `ErrorDetallado` por campo) y una
+  operación por recurso (listar/crear/reemplazar/retirar).
+- `src/components/`: `comun/` (`Aviso`, `TablaDatos`, `CampoFormulario`) y
+  `recurso/` (`ListadoRecurso`, `FormularioRecurso`) — presentación pura,
+  sin fetch.
+- `src/pages/VistaRecurso.tsx` + `src/pages/useListado.ts`: contenedor por
+  catálogo (decisión lista/formulario, retiro con confirmación) y carga
+  vía `services/`.
+- `src/config/recursos.ts`: definición de las 5 pestañas (áreas, términos,
+  líneas, programas, redes) contra `6_contracts.md`; `src/modelos/recurso.ts`.
+- `src/App.tsx`: pestañas; `src/main.tsx`; `src/estilos.css`.
+- Verificado en Docker: build `tsc` 0 errores, 5 listados contra la API,
+  errores 422 junto al campo, resiliencia (API apagada → aviso, no pantalla
+  en blanco).
+
+**Falta (pendiente de Sofía):**
+
+- [ ] Migrar los estilos a **Tailwind CSS** según la constitución:
+      hoy hay `src/estilos.css` plano y `className` propios en los
+      componentes. Queda agregar Tailwind (config
+      `tailwind.config.js` + PostCSS) y reemplazar las clases.
+- [ ] Dos cargas de datos duplicadas (cada listado y el formulario montan
+      su propio estado). Está previsto consolidar con un único servicio:
+      `services/recursos.ts` expone `obtenerPorId` y la decisión
+      lista/formulario queda solo en `pages/VistaRecurso.tsx`.
+
 ## Fase 3 — Transición
 
 - [ ] `9_checklist.md` revisado y firmado (por una persona).
