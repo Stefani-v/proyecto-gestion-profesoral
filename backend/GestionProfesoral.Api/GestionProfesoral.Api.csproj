@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Propiedades del proyecto: .NET 10, anulabilidad y usings implícitos (Artículo 2) -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>GestionProfesoral.Api</RootNamespace>
+  </PropertyGroup>
+  <!--
+    Paquetes EXTERNOS permitidos en la v1 (Artículo 2 de la constitución):
+    ni uno más sin que una spec lo pida.
+      · Microsoft.Data.SqlClient → el cliente oficial de SQL Server
+      · Dapper                    → micro-ejecutor: mapea fila→objeto, nunca genera SQL
+      · Swashbuckle.AspNetCore    → documentación interactiva en /swagger
+  -->
+  <ItemGroup>
+    <PackageReference Include="Dapper" Version="2.1.35" />
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="5.2.2" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+  </ItemGroup>
+</Project>
