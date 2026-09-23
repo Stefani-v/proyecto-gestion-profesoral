@@ -6,7 +6,7 @@
 -- (ProyectosDeAula/db_scripts/sqlserver/gestion_profesoral.ss.sql), con
 -- los cambios de la v1, todos aquí:
 --
---   1. Las 5 tablas SIN clave foránea (las de la v1) se alinean a
+--   1. Las 5 tablas sin clave foránea (las de la v1) se alinean a
 --      5_data_model.md: tipos y longitudes (NVARCHAR), programa con
 --      fecha_inicio/fecha_cierre/cohortes/graduados y CHECK en tipo,
 --      red.idr como IDENTITY con url opcional, linea_investigacion con
