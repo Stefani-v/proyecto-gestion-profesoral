@@ -1,0 +1,121 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background: #f4f6f8;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem;
+}
+
+h1 {
+  font-size: 1.3rem;
+}
+
+.pestanas {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 2px solid #ccc;
+  margin-bottom: 1rem;
+}
+
+.pestanas button {
+  border: 1px solid #ccc;
+  border-bottom: none;
+  background: #e9ecef;
+  padding: 0.5rem 0.9rem;
+  cursor: pointer;
+  border-radius: 6px 6px 0 0;
+}
+
+.pestanas button.activa {
+  background: #fff;
+  font-weight: 600;
+  border-color: #888;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  margin: 0.75rem 0;
+}
+
+th,
+td {
+  border: 1px solid #ddd;
+  padding: 0.45rem 0.6rem;
+  text-align: left;
+  font-size: 0.9rem;
+}
+
+th {
+  background: #eef1f4;
+}
+
+button {
+  font: inherit;
+}
+
+.totales {
+  color: #555;
+  font-size: 0.85rem;
+}
+
+.aviso {
+  background: #fff3cd;
+  border: 1px solid #e0c200;
+  padding: 0.6rem 0.8rem;
+  border-radius: 6px;
+}
+
+.aviso-fallo {
+  background: #f8d7da;
+  border-color: #d88;
+}
+
+.formulario {
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.6rem;
+  max-width: 520px;
+}
+
+.formulario label {
+  display: grid;
+  gap: 0.15rem;
+  font-size: 0.85rem;
+}
+
+.formulario input,
+.formulario select {
+  font: inherit;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #aaa;
+  border-radius: 4px;
+}
+
+.formulario label.error input,
+.formulario label.error select {
+  border-color: #c00;
+}
+
+.mensaje-error {
+  color: #c00;
+  font-size: 0.8rem;
+}
+
+.acciones {
+  display: flex;
+  gap: 0.5rem;
+}
