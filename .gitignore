@@ -1,0 +1,19 @@
+# Entorno local (nunca se versionan credenciales)
+.env
+.env.*
+!.env.example
+
+# Node (frontend)
+node_modules/
+dist/
+build/
+
+# .NET (backend)
+bin/
+obj/
+.vs/
+
+# Sistema
+.DS_Store
+*.swp
+Thumbs.db
