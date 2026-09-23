@@ -1,3 +1,5 @@
+using System.Data;
+using Dapper;
 using GestionProfesoral.Api.Middleware;
 using GestionProfesoral.Api.Modelos;
 using GestionProfesoral.Api.Repositorios;
@@ -5,7 +7,7 @@ using GestionProfesoral.Api.Servicios;
 using Microsoft.AspNetCore.Mvc;
 
 // Punto de entrada de la API.
-// Artículo 3: este archivo es el ÚNICO que conoce las clases concretas;
+// Este archivo es el ÚNICO que conoce las clases concretas;
 // todo lo demás (controladores, servicios, repositorios) trabaja con interfaces.
 var builder = WebApplication.CreateBuilder(args);
 
@@ -32,6 +34,17 @@ builder.Services.AddCors(opciones =>
         .AllowAnyHeader()              // acepta Content-Type, etc.
         .AllowAnyMethod());            // acepta GET, POST, PUT, PATCH, DELETE
 });
+
+// ---------- Dapper + DateOnly ----------
+// Dapper (v2.1.35) trae soporte para DateTime pero NO para System.DateOnly:
+// sin más, falla al pasar fechaInicio/fechaCierre como @parametros
+// ("The member FechaCierre of type System.DateOnly cannot be used as a
+// parameter value"). Registramos un type handler que le enseña la conversión
+// DateOnly ↔ DATE en ambos sentidos (escribir el parámetro y leer la fila).
+// Vive en este archivo porque el Artículo 3 dice que solo Program.cs conoce
+// clases concretas — el resto del código sigue trabajando con DateOnly a
+// secas, sin saber de la conversión.
+SqlMapper.AddTypeHandler(new ManejadorFechaOnly());
 
 // ---------- Body inválido de la petición → 422 ----------
 // Si el JSON no se pudo leer (malformado, campo con tipo incorrecto o body ausente),
@@ -101,3 +114,35 @@ app.MapGet("/", () => Results.Json(new
 }));
 
 app.Run();
+
+// =====================================================================
+// Manejador DateOnly de Dapper — declarado DESPUÉS de app.Run() porque en
+// un archivo con sentencias de nivel superior los tipos van al final.
+//
+// Dos direcciones, dos métodos:
+//   SetValue → lo que se ESCRIBE en la BD (DateOnly → DateTime, que Sí
+//              entiende el proveedor SQL como parámetro de tipo DATE).
+//   Parse    → lo que se LEE de la BD (la fila viene como DateTime y se
+//              convierte de vuelta a DateOnly antes de tocar el modelo).
+// =====================================================================
+public sealed class ManejadorFechaOnly : SqlMapper.TypeHandler<DateOnly>
+{
+    public override void SetValue(IDbDataParameter parametro, DateOnly valor)
+    {
+        parametro.Value = valor.ToDateTime(TimeOnly.MinValue);
+    }
+
+    // La BD puede devolver DateTime (columna DATE/DATETIME) o DateTimeOffset:
+    // ambas se reducen a su fecha. Cualquier otro tipo es un error de mapeo
+    // y se denuncia en vez de guardar un valor inventado.
+    public override DateOnly Parse(object valor)
+    {
+        return valor switch
+        {
+            DateTime fecha        => DateOnly.FromDateTime(fecha),
+            DateTimeOffset fechaHora => DateOnly.FromDateTime(fechaHora.DateTime),
+            _ => throw new NotSupportedException(
+                $"DateOnly no sabe interpretar {valor.GetType().Name}.")
+        };
+    }
+}
