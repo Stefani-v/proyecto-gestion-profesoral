@@ -158,7 +158,7 @@ número por defecto, ni qué significa `total`. **Decisión:**
   `datos` = solo la página pedida (hasta `limite`). Así el cliente sabe si
   hay más resultados.
 
-## Fuera de alcance / [NECESITA ACLARACIÓN] que NO se resuelve aquí
+## Fuera de alcance: preguntas abiertas de la entrevista, ya atendidas
 
 - Pregunta abierta #2 de la entrevista ("¿se puede corregir el número de
   graduados hacia abajo?"): la Historia 2 SÍ permite corregir `graduados`
