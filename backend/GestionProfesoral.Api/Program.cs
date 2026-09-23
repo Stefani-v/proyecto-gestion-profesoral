@@ -23,6 +23,11 @@ builder.Services.AddSingleton<SqlConnectionFactory>();
 builder.Services.AddScoped<IRepositorioPrograma, ProgramaRepositorio>();
 builder.Services.AddScoped<IServicioPrograma, ProgramaServicio>();
 
+// Historia 5 — `area_conocimiento`, el primer recurso del paso 1: nace con el
+// molde aprobado en la compuerta (D-v1-12), mismo patrón que `programa`.
+builder.Services.AddScoped<IRepositorioArea, AreaRepositorio>();
+builder.Services.AddScoped<IServicioArea, AreaServicio>();
+
 // ---------- CORS ----------
 // El frontend (React en el puerto 8034) llama a la API desde el navegador;
 // sin este permiso, el navegador bloquearía la petición por política de mismo origen.
