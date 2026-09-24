@@ -1,0 +1,173 @@
+using System.Data;
+using Dapper;
+using GestionProfesoral.Api.Middleware;
+using GestionProfesoral.Api.Modelos;
+using GestionProfesoral.Api.Repositorios;
+using GestionProfesoral.Api.Servicios;
+using Microsoft.AspNetCore.Mvc;
+
+// Punto de entrada de la API.
+// Artículo 3: este archivo es el ÚNICO que conoce las clases concretas;
+// todo lo demás (controladores, servicios, repositorios) trabaja con interfaces.
+var builder = WebApplication.CreateBuilder(args);
+
+// ---------- Infraestructura del framework ----------
+builder.Services.AddControllers();              // registra los controladores (el JSON sale en camelCase por defecto)
+builder.Services.AddEndpointsApiExplorer();     // expone los metadatos que Swagger necesita
+builder.Services.AddSwaggerGen();               // genera la documentación interactiva en /swagger
+
+// ---------- Registro de las capas: interfaz → implementación ----------
+// Fábrica de conexiones: sin estado, así que una sola instancia para toda la app.
+builder.Services.AddSingleton<SqlConnectionFactory>();
+// Repositorio y servicio: uno por petición HTTP (scoped), como manda el 3_plan.md.
+builder.Services.AddScoped<IRepositorioPrograma, ProgramaRepositorio>();
+builder.Services.AddScoped<IServicioPrograma, ProgramaServicio>();
+
+// Historia 5 — `area_conocimiento`, el primer recurso del paso 1: nace con el
+// molde aprobado en la compuerta (D-v1-12), mismo patrón que `programa`.
+builder.Services.AddScoped<IRepositorioArea, AreaRepositorio>();
+builder.Services.AddScoped<IServicioArea, AreaServicio>();
+
+// Historia 6 — `termino_clave`: mismo molde (D-v1-12). Aquí la clave natural
+// es texto libre con espacios (va codificado en la URL), no un código del
+// catálogo.
+builder.Services.AddScoped<IRepositorioTermino, TerminoRepositorio>();
+builder.Services.AddScoped<IServicioTermino, TerminoServicio>();
+
+// Historia 7 — `linea_investigacion`: mismo molde (D-v1-12). El id es
+// INT IDENTITY (lo asigna la BD al hacer el INSERT, C2): sin clave natural
+// del cliente este recurso no tiene 409.
+builder.Services.AddScoped<IRepositorioLinea, LineaRepositorio>();
+builder.Services.AddScoped<IServicioLinea, LineaServicio>();
+
+// Historia 4 — `red`: CIERRE de los 5 recursos del paso 1, mismo molde
+// (D-v1-12). `idr` es INT IDENTITY (lo asigna la BD, sin 409) y `url` es
+// OPCIONAL (null en el 201 — Historia 4).
+builder.Services.AddScoped<IRepositorioRed, RedRepositorio>();
+builder.Services.AddScoped<IServicioRed, RedServicio>();
+
+// ---------- CORS ----------
+// El frontend (React en el puerto 8034) llama a la API desde el navegador;
+// sin este permiso, el navegador bloquearía la petición por política de mismo origen.
+string origenFrontend = builder.Configuration["OrigenFrontend"] ?? "http://localhost:8034";
+builder.Services.AddCors(opciones =>
+{
+    opciones.AddPolicy("Frontend", politica => politica
+        .WithOrigins(origenFrontend)   // solo ese origen, ni más ni menos
+        .AllowAnyHeader()              // acepta Content-Type, etc.
+        .AllowAnyMethod());            // acepta GET, POST, PUT, PATCH, DELETE
+});
+
+// ---------- Dapper + DateOnly ----------
+// Dapper (v2.1.35) trae soporte para DateTime pero NO para System.DateOnly:
+// sin más, falla al pasar fechaInicio/fechaCierre como @parametros
+// ("The member FechaCierre of type System.DateOnly cannot be used as a
+// parameter value"). Registramos un type handler que le enseña la conversión
+// DateOnly ↔ DATE en ambos sentidos (escribir el parámetro y leer la fila).
+// Vive en este archivo porque el Artículo 3 dice que solo Program.cs conoce
+// clases concretas — el resto del código sigue trabajando con DateOnly a
+// secas, sin saber de la conversión.
+SqlMapper.AddTypeHandler(new ManejadorFechaOnly());
+
+// ---------- Body inválido de la petición → 422 ----------
+// Si el JSON no se pudo leer (malformado, campo con tipo incorrecto o body ausente),
+// el framework marca el ModelState como inválido y responde 400 con ProblemDetails.
+// Aquí rediseñamos esa respuesta para cumplir el contrato: 422 con {error, detalles}.
+builder.Services.Configure<ApiBehaviorOptions>(opciones =>
+{
+    opciones.InvalidModelStateResponseFactory = contexto =>
+    {
+        var detalles = new List<DetalleValidacion>();
+
+        // Recorremos cada error que el framework encontró al leer el body
+        foreach (var elemento in contexto.ModelState)
+        {
+            var errores = elemento.Value?.Errors;
+            if (errores is null || errores.Count == 0)
+            {
+                continue;   // la entrada existe pero no trae errores reales: no hay nada que reportar
+            }
+
+            foreach (var error in errores)
+            {
+                // Las claves llegan como "peticion.campo" (un campo del JSON)
+                // o solo "peticion" (el cuerpo completo no se pudo leer).
+                bool esElCuerpoCompleto = !elemento.Key.Contains('.');
+                string campo = esElCuerpoCompleto ? "cuerpo" : elemento.Key.Split('.').Last();
+                string mensaje = esElCuerpoCompleto
+                    ? "El cuerpo de la petición debe ser un JSON válido."
+                    : $"El campo {campo} no tiene un valor válido.";
+
+                detalles.Add(new DetalleValidacion(campo, mensaje));
+            }
+        }
+
+        // Sin "mensaje" a propósito: el 6_contracts.md define el 422 como {error, detalles}
+        return new ObjectResult(new ErrorResponse { Error = "validacion", Detalles = detalles })
+        {
+            StatusCode = StatusCodes.Status422UnprocessableEntity
+        };
+    };
+});
+
+var app = builder.Build();
+
+// Resolvemos la fábrica de conexiones YA, en el arranque: si falta la cadena de
+// conexión, el programa se detiene aquí con un mensaje claro en consola, en vez
+// de fallar con un 500 genérico en la primera petición.
+_ = app.Services.GetRequiredService<SqlConnectionFactory>();
+
+// Primera pieza de la tubería: cualquier excepción que suba desde un controlador
+// se traduce aquí a su código HTTP con el sobre de errores (Artículo 9).
+app.UseMiddleware<ManejadorErroresMiddleware>();
+
+// Swagger siempre disponible: es un proyecto de aula que se sustenta proyectándolo.
+app.UseSwagger();
+app.UseSwaggerUI();
+
+app.UseCors("Frontend");    // el frontend tiene permiso; cualquier otro origen, no
+app.MapControllers();
+
+// Diagnóstico en la raíz "/" (Artículo 9 de la constitución).
+app.MapGet("/", () => Results.Json(new
+{
+    servicio = "API Gestión Profesoral",
+    version = "v1",
+    documentacion = "/swagger"
+}));
+
+app.Run();
+
+// =====================================================================
+// Manejador DateOnly de Dapper — declarado DESPUÉS de app.Run() porque en
+// un archivo con sentencias de nivel superior los tipos van al final.
+//
+// Dos direcciones, dos métodos:
+//   SetValue → lo que se ESCRIBE en la BD (DateOnly → DateTime, que Sí
+//              entiende el proveedor SQL como parámetro de tipo DATE).
+//   Parse    → lo que se LEE de la BD (la fila viene como DateTime y se
+//              convierte de vuelta a DateOnly antes de tocar el modelo).
+// =====================================================================
+public sealed class ManejadorFechaOnly : SqlMapper.TypeHandler<DateOnly>
+{
+    // DateOnly no tiene hora: la conversión usa la medianoche, y con eso
+    // el motor guarda únicamente la parte de fecha en la columna DATE.
+    public override void SetValue(IDbDataParameter parametro, DateOnly valor)
+    {
+        parametro.Value = valor.ToDateTime(TimeOnly.MinValue);
+    }
+
+    // La BD puede devolver DateTime (columna DATE/DATETIME) o DateTimeOffset:
+    // ambas se reducen a su fecha. Cualquier otro tipo es un error de mapeo
+    // y se denuncia en vez de guardar un valor inventado.
+    public override DateOnly Parse(object valor)
+    {
+        return valor switch
+        {
+            DateTime fecha        => DateOnly.FromDateTime(fecha),
+            DateTimeOffset fechaHora => DateOnly.FromDateTime(fechaHora.DateTime),
+            _ => throw new NotSupportedException(
+                $"DateOnly no sabe interpretar {valor.GetType().Name}.")
+        };
+    }
+}

@@ -1,0 +1,98 @@
+#!/bin/bash
+# ==============================================================
+# Inicializador de SQL Server. SQL Server NO ejecuta los scripts que se le
+# monten: alguien tiene que conectarse y correrlos. Este contenedor lo hace
+# UNA vez y termina. Es idempotente.
+# La contraseña llega por MSSQL_SA_PASSWORD, no está escrita aquí.
+#
+# Derivado del init de Stefania, con 4 arreglos acordados:
+#   1) SERVER=mssql: es el nombre real del servicio en docker-compose.yml
+#      ('sqlserver' no resuelve DNS dentro de la red del compose).
+#   2) Espera a que el motor acepte CONSULTAS, no solo que abra el puerto
+#      (el 1433 abre antes de que termine la recuperación).
+#   3) Chequea las TABLAS y la semilla, no solo la base: si la carga se
+#      cayó a mitad, el próximo up la repara en vez de salir en verde
+#      con la base rota.
+#   4) -b en cada sqlcmd: una sentencia fallida = código de error =
+#      servicio db-init en rojo, nunca "Listo" con errores adentro.
+# ==============================================================
+set -e
+
+SQLCMD=/opt/mssql-tools18/bin/sqlcmd
+SERVER=mssql
+DB=gestion_profesoral
+
+# Contrato de carga de este script: 19 tablas (19 tablas del modelo del
+# curso) y 218 filas de catálogo. Si el .sql cambia de escala, cambia aquí.
+TABLAS_ESPERADAS=19
+CATALOGO_ESPERADO=218
+
+# Sin contraseña no hay nada que hacer: fallar aquí, con mensaje claro, es
+# mejor que a mitad de una carga.
+PASSWORD="${MSSQL_SA_PASSWORD:?La variable MSSQL_SA_PASSWORD no llegó (¿falta el .env?)}"
+
+# --- 1) Esperar a que el motor acepte consultas ---
+echo "[init] Esperando a que SQL Server acepte consultas..."
+listo=0
+for intento in $(seq 1 60); do                      # hasta 60 intentos = 120 s
+  if $SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W \
+       -Q "SET NOCOUNT ON; SELECT 1" >/dev/null 2>&1; then
+    listo=1
+    break
+  fi
+  echo "[init]   intento $intento/60 — aún no responde"
+  sleep 2
+done
+
+if [ "$listo" -ne 1 ]; then
+  echo "[init] ERROR: SQL Server no respondió tras 120 segundos." >&2
+  echo "[init]        Revisa MSSQL_SA_PASSWORD en .env y: docker compose logs mssql" >&2
+  exit 1
+fi
+
+# --- 2) Crear la base si no existe ---
+EXISTE=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b \
+  -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.databases WHERE name = '$DB'")
+if [ "$EXISTE" = "1" ]; then
+  echo "[init] La base $DB ya existe."
+else
+  echo "[init] Creando la base $DB..."
+  $SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -b -Q "CREATE DATABASE $DB"
+fi
+
+# --- 3) Cargar el script SOLO si la base no está completa ---
+# La pregunta no es "¿existe la base?" sino "¿está cargada?": si la base se
+# creó pero el .sql se cayó a mitad (tablas de más o de menos, o el
+# catálogo sin sembrar), aquí se vuelve a intentar. El .sql empieza con
+# DROP IF EXISTS, así que un reintento deja estado limpio, no duplicado.
+HAY=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
+  -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.tables")
+
+if [ "$HAY" -eq "$TABLAS_ESPERADAS" ]; then
+  # Tablas completas: falta ver que el catálogo esté sembrado.
+  # (Solo consultamos area_conocimiento si las tablas existen: con -b, la
+  # consulta fallaría en una base recién creada y abortaría el script.)
+  FILAS=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
+    -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM area_conocimiento")
+  if [ "$FILAS" -eq "$CATALOGO_ESPERADO" ]; then
+    echo "[init] Ya todo cargado ($HAY tablas, $FILAS áreas). No se hace nada."
+    exit 0
+  fi
+fi
+
+echo "[init] Ejecutando gestion_profesoral.sql (19 tablas y el catálogo)..."
+$SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -b -d $DB -i /scripts/gestion_profesoral.sql
+
+# --- 4) Verificación final: la semilla que exige el smoke test ---
+HAY_FINAL=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
+  -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.tables")
+FILAS_FINAL=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
+  -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM area_conocimiento")
+
+if [ "$HAY_FINAL" -ne "$TABLAS_ESPERADAS" ] || [ "$FILAS_FINAL" -ne "$CATALOGO_ESPERADO" ]; then
+  echo "[init] ERROR: carga incompleta (tablas=$HAY_FINAL/$TABLAS_ESPERADAS," >&2
+  echo "[init]        áreas=$FILAS_FINAL/$CATALOGO_ESPERADO)." >&2
+  exit 1
+fi
+
+echo "[init] Listo: $HAY_FINAL tablas y $FILAS_FINAL áreas. La v1 puede arrancar."
