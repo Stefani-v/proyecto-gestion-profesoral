@@ -6,8 +6,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { ErrorApi, ErrorDetallado } from "../../services/api";
-import { CampoFormulario } from "../comun/CampoFormulario";
-import { Aviso } from "../comun/Aviso";
+import { CampoFormulario } from "../ui/CampoFormulario";
+import { Aviso } from "../ui/Aviso";
 import type { DefinicionRecurso, Registro } from "../../modelos/recurso";
 
 interface Props {

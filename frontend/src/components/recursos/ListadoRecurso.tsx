@@ -2,8 +2,8 @@
 // Pura presentación — no hace fetch, no decide la navegación; los callbacks
 // los inyecta el contenedor (Dependency Inversion).
 
-import { Aviso } from "../comun/Aviso";
-import { TablaDatos } from "../comun/TablaDatos";
+import { Aviso } from "../ui/Aviso";
+import { TablaDatos } from "../ui/TablaDatos";
 import type { EstadoListado, DefinicionRecurso, Registro } from "../../modelos/recurso";
 
 interface Props {
