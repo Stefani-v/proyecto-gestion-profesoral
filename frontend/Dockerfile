@@ -1,20 +1,24 @@
-# Dockerfile del frontend — modo desarrollo con Vite.
-# En runtime ./frontend se monta como volumen en /app: Vite recarga en
-# caliente lo que Sofía edita (sin recompilar la imagen).
-FROM node:22
+# frontend/Dockerfile — imagen del frontend (React + Vite en modo desarrollo)
+#
+# OJO: este archivo es un DRAFT para el docker-compose. La app en sí
+# (package.json, src/, vite.config.ts…) la arma Sofía — este Dockerfile
+# asume el proyecto Vite estándar con `npm run dev`.
+# Si la estructura final cambia, ajusta el CMD.
+
+FROM node:22-alpine
 
 WORKDIR /app
 
-# Instalar dependencias declaradas en package.json (caché de build).
-COPY package.json package-lock.json* ./
+# Primero las dependencias: si solo cambia el código .tsx, esta capa se
+# conserva y `npm install` no se repite en cada build.
+COPY package*.json ./
 RUN npm install
 
-# Copiar el resto del código (el volumen lo reemplaza al correr, pero deja
-# la imagen válida por sí sola).
-COPY . .
+# El código entra por volumen desde el compose (./frontend:/app),
+# igual que la API.
 
+# Vite escucha en 0.0.0.0 (adentro del contenedor hay que exponerse afuera
+# del localhost) — el compose lo mapea al 8034 de la máquina.
 EXPOSE 5173
 
-# --host 0.0.0.0: el dev server de Vite escucha solo en localhost por
-# defecto y no sería alcanzable desde el navegador.
 CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]

@@ -3,17 +3,20 @@
 .env.*
 !.env.example
 
-# Node (frontend)
-node_modules/
-dist/
-build/
-
-# .NET (backend)
+# ===== .NET / API =====
 bin/
 obj/
+*.user
+*.suo
 .vs/
 
-# Sistema
+# ===== Frontend =====
+node_modules/
+dist/
+*.local
+build/
+
+# ===== Sistema =====
 .DS_Store
-*.swp
 Thumbs.db
+*.swp

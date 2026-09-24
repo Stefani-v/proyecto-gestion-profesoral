@@ -6,7 +6,7 @@
 -- (ProyectosDeAula/db_scripts/sqlserver/gestion_profesoral.ss.sql), con
 -- los cambios de la v1, todos aquí:
 --
---   1. Las 5 tablas SIN clave foránea (las de la v1) se alinean a
+--   1. Las 5 tablas sin clave foránea (las de la v1) se alinean a
 --      5_data_model.md: tipos y longitudes (NVARCHAR), programa con
 --      fecha_inicio/fecha_cierre/cohortes/graduados y CHECK en tipo,
 --      red.idr como IDENTITY con url opcional, linea_investigacion con
@@ -17,8 +17,12 @@
 --      estudio_ac, que la referencian.                             [C2]
 --   3. Las 19 tablas llevan 'activo BIT NOT NULL DEFAULT 1': el borrado
 --      es LÓGICO (Artículo 4).                                     [C3]
---   4. Se corrige 'Cienias Naturales' -> 'Ciencias Naturales' en 48
---      filas: error de digitación de la fuente.                    [C4]
+--   4. Se corrigen erratas de digitación de la fuente: 'Cienias Naturales'
+--      -> 'Ciencias Naturales' (48 filas), 'Bologia' -> 'Biología',
+--      'Coputación' -> 'Computación', 'Investicación' -> 'Investigación',
+--      'fira' -> 'fibras', 'reporducción' -> 'reproducción', 'proteinas' ->
+--      'proteínas', 'encimas' -> 'enzimas', 'Histora' -> 'Historia' y
+--      'visules' -> 'visuales'.                                     [C4]
 --
 -- Las 19 tablas se crean COMPLETAS aunque la v1 solo use 5: la base es
 -- infraestructura dada (Artículo 6).
@@ -299,14 +303,13 @@ GO
 -- DATOS DE REFERENCIA
 -- ============================================================
 
--- area_conocimiento: 218 filas
--- TODO: reemplazar por la carga completa del Excel institucional
+-- area_conocimiento: 218 filas del catálogo institucional
 INSERT INTO area_conocimiento (id, gran_area, area, disciplina) VALUES
     ('1A01', 'Ciencias Naturales', 'Matemáticas', 'Matemáticas puras'),
     ('1A02', 'Ciencias Naturales', 'Matemáticas', 'Matemáticas aplicadas'),
     ('1A03', 'Ciencias Naturales', 'Matemáticas', 'Estadística y probabilidades (investigación en metodologías)'),
-    ('1B01', 'Ciencias Naturales', 'Coputación y ciencias de la información', 'Ciencias de la Computación'),
-    ('1B02', 'Ciencias Naturales', 'Coputación y ciencias de la información', 'Ciencias de la Información y bioinformática (hardware en 2.B y aspectos sociales en 5.8)'),
+    ('1B01', 'Ciencias Naturales', 'Computación y ciencias de la información', 'Ciencias de la Computación'),
+    ('1B02', 'Ciencias Naturales', 'Computación y ciencias de la información', 'Ciencias de la Información y bioinformática (hardware en 2.B y aspectos sociales en 5.8)'),
     ('1C01', 'Ciencias Naturales', 'Ciencias físicas', 'Física Atómica, molecular y química'),
     ('1C02', 'Ciencias Naturales', 'Ciencias físicas', 'Física de la materia'),
     ('1C03', 'Ciencias Naturales', 'Ciencias físicas', 'Física de partículas y campos'),
@@ -331,7 +334,7 @@ INSERT INTO area_conocimiento (id, gran_area, area, disciplina) VALUES
     ('1E07', 'Ciencias Naturales', 'Ciencias de la tierra y medioambientales', 'Vulcanología'),
     ('1E08', 'Ciencias Naturales', 'Ciencias de la tierra y medioambientales', 'Ciencias del medio ambiente (aspectos sociales en 5.G)'),
     ('1E09', 'Ciencias Naturales', 'Ciencias de la tierra y medioambientales', 'Meteorología y ciencias atmosféricas'),
-    ('1E10', 'Ciencias Naturales', 'Ciencias de la tierra y medioambientales', 'Investicación del clima.'),
+    ('1E10', 'Ciencias Naturales', 'Ciencias de la tierra y medioambientales', 'Investigación del clima.'),
     ('1E11', 'Ciencias Naturales', 'Ciencias de la tierra y medioambientales', 'Oceanografía, hidrología y recursos del agua'),
     ('1F01', 'Ciencias Naturales', 'Ciencias biológicas', 'Biología celular y microbiología'),
     ('1F02', 'Ciencias Naturales', 'Ciencias biológicas', 'Virología'),
@@ -372,7 +375,7 @@ INSERT INTO area_conocimiento (id, gran_area, area, disciplina) VALUES
     ('2E01', 'Ingeniería y Tecnología', 'Ingeniería de los Materiales', 'Ingeniería mecánica'),
     ('2E02', 'Ingeniería y Tecnología', 'Ingeniería de los Materiales', 'Cerámicos'),
     ('2E03', 'Ingeniería y Tecnología', 'Ingeniería de los Materiales', 'Recubrimientos y películas'),
-    ('2E04', 'Ingeniería y Tecnología', 'Ingeniería de los Materiales', 'Compuestos (laminados, plásticos reforzados, fira sintéticas y naturales, e ECA.)'),
+    ('2E04', 'Ingeniería y Tecnología', 'Ingeniería de los Materiales', 'Compuestos (laminados, plásticos reforzados, fibras sintéticas y naturales, e ECA.)'),
     ('2E05', 'Ingeniería y Tecnología', 'Ingeniería de los Materiales', 'Papel y madera'),
     ('2E06', 'Ingeniería y Tecnología', 'Ingeniería de los Materiales', 'Textiles (Nanomateriales en 2.J y biomateriales en 2.I)'),
     ('2F01', 'Ingeniería y Tecnología', 'Ingeniería Médica', 'Ingeniería médica'),
@@ -449,8 +452,8 @@ INSERT INTO area_conocimiento (id, gran_area, area, disciplina) VALUES
     ('3C13', 'Ciencias Médicas y de la Salud', 'Ciencias de la Salud', 'Ética'),
     ('3C14', 'Ciencias Médicas y de la Salud', 'Ciencias de la Salud', 'Abuso de sustancias'),
     ('3D01', 'Ciencias Médicas y de la Salud', 'Biotecnología en Salud', 'Biotecnología relacionada con la salud'),
-    ('3D02', 'Ciencias Médicas y de la Salud', 'Biotecnología en Salud', 'Tecnologías para la manipulación de células, tejidos, órganos o el organismo (reporducción asistida)'),
-    ('3D03', 'Ciencias Médicas y de la Salud', 'Biotecnología en Salud', 'Tecnología para la identificación y funcionamiento del ADN, proteinas y encimas y como influencian la enfermedad'),
+    ('3D02', 'Ciencias Médicas y de la Salud', 'Biotecnología en Salud', 'Tecnologías para la manipulación de células, tejidos, órganos o el organismo (reproducción asistida)'),
+    ('3D03', 'Ciencias Médicas y de la Salud', 'Biotecnología en Salud', 'Tecnología para la identificación y funcionamiento del ADN, proteínas y enzimas y cómo influencian la enfermedad'),
     ('3D04', 'Ciencias Médicas y de la Salud', 'Biotecnología en Salud', 'Biomateriales (relacionados con implantes, dispositivos, sensores)'),
     ('3D05', 'Ciencias Médicas y de la Salud', 'Biotecnología en Salud', 'Ética relacionada con la biomedicina.'),
     ('3E01', 'Ciencias Médicas y de la Salud', 'Otras Ciencias Médicas', 'Forénsicas'),
@@ -508,8 +511,8 @@ INSERT INTO area_conocimiento (id, gran_area, area, disciplina) VALUES
     ('6B05', 'Humanidades', 'Idiomas y Literatura', 'Literatura específica'),
     ('6B06', 'Humanidades', 'Idiomas y Literatura', 'Lingüística'),
     ('6C01', 'Humanidades', 'Otras historias', 'Historia de la Ciencia y la Tecnología'),
-    ('6C02', 'Humanidades', 'Otras historias', 'Otras historias especializadas (Se incluye Histora del Arte)'),
-    ('6D01', 'Humanidades', 'Arte', 'Artes plásticas y visules'),
+    ('6C02', 'Humanidades', 'Otras historias', 'Otras historias especializadas (Se incluye Historia del Arte)'),
+    ('6D01', 'Humanidades', 'Arte', 'Artes plásticas y visuales'),
     ('6D02', 'Humanidades', 'Arte', 'Música y musicología'),
     ('6D03', 'Humanidades', 'Arte', 'Danza o Artes danzarías'),
     ('6D04', 'Humanidades', 'Arte', 'Teatro, dramaturgia o Artes escénicas'),
@@ -521,6 +524,11 @@ INSERT INTO area_conocimiento (id, gran_area, area, disciplina) VALUES
     ('6E02', 'Humanidades', 'Otras Humanidades', 'Filosofía'),
     ('6E03', 'Humanidades', 'Otras Humanidades', 'Teología');
 GO
+
+-- TODO: reemplazar por la carga completa del Excel institucional
+-- (D-v1-7): aquí iría el INSERT real de las 191 filas de `programa`
+-- del catálogo institucional (Mapa_conocimiento/), que no fue provisto
+-- en este ejercicio. La v1 arranca con `programa` vacía de propósito.
 
 -- ============================================================
 -- Conteos esperados:
