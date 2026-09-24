@@ -68,7 +68,7 @@ estaba en términos clave.
 **Razón:** el Artículo 8 fija el contraste didáctico PUT (reemplazo
 completo → 422 si falta un campo) vs PATCH (parcial → 200). En `POST` los
 dos campos tienen default `0` porque son opcionales al crear; en `PUT`
-declarar todo incluye decir sus valores. Si faltaran y se reasumieran `0`,
+declarar todo incluye decir sus valores. Si faltaran y se reasumieron `0`,
 un `PUT` que olvidó mandarlos silenciosamente "borraría" los contadores con
 los que sí contaban — exactamente el tipo de pérdida silenciosa que el
 Artículo 8 quiere impedir. `fecha_cierre` sigue opcional: se envía `null`
@@ -96,3 +96,64 @@ uno nuevo con ese identificador es un conflicto de estado (el dato ya
 está), no un error del servidor: `409 Conflict`, con el mensaje amigable ya
 definido en C3. Aplicar esto en `termino_clave` y en `area_conocimiento`,
 los dos recursos con identificador natural.
+
+## Compuerta del paso 0 — revisión de estructura de la rebanada (2026-09-23)
+
+**Qué se revisó:** la rebanada completa de `programa` en `rama-santiago`:
+back (controller/servicio/repositorio/peticiones/modelos/middleware) y su
+contrato en `6_contracts.md` §4. El front de la rebanada (vista de Sofía)
+**aún no existe**, así que esta compuerta sienta la decisión para el back y
+queda abierta la fila del front para cuando la vista llegue.
+
+**Las preguntas de `0_mapa_versiones.md`, respondidas con la rebanada:**
+
+- **¿Las tres capas se sostuvieron?** Sí. El servicio tiene negocio real
+  (fechas, tipos, contadores, `limite`); el repositorio es SQL a mano sin
+  lógica; el controller no conoce SQL. Ninguna capa quedó vacía.
+- **¿`Peticiones/` necesitó de verdad una clase por verbo?** Sí: POST vs PUT
+  difieren (cohortes/graduados), y PATCH difiere (parcialidad). Mezclarlas
+  habría obligado a validar "según el verbo" dentro de la misma clase.
+- **¿Falta una carpeta que apareció sola?** No: coincide con `3_plan.md`.
+  `DetalleValidacion` vive dentro de `Modelos/ErrorResponse.cs`, como el
+  plan lo anticipa.
+- **¿El JSON del contrato fue incómodo al pintarlo?** Aún no se pinta (no
+  hay front). Del lado API, los sobres `{total, limite, datos}` y
+  `{error, detalles}` salen exactos.
+- **¿Qué se repitió en UNA rebanada, y se multiplicará por cuatro?** El
+  patrón "crear conexión + ejecutar Dapper" está inline 8 veces en
+  `ProgramaRepositorio.cs`. D-v1-2 ya había prometido factorizarlo en
+  métodos protegidos del repositorio; la rebanada no lo cumplió.
+
+## D-v1-12 — Se conserva la estructura, excepto la conexión que sí se factoriza
+
+**Decisión de la compuerta:** la estructura (capas, carpetas, clase por
+verbo, sobres del contrato) **se conserva** para las 4 tablas restantes.
+Único cambio solicitado: en cada repositorio, centralizar la apertura de
+la conexión + ejecución de Dapper en métodos protegidos reutilizables
+(fiel a D-v1-2), en vez de repetir `using var conexion = ...` en cada
+método. **Aplicado ya en `ProgramaRepositorio` (2026-09-23)**: el patrón
+común vive en `EjecutarQueryAsync` / `EjecutarPrimeroAsync` /
+`EjecutarEscalarAsync` / `EjecutarUpdateAsync`, y cada operación pública
+solo aporta su SQL. El segundo repositorio (Historia 5) nace con el mismo
+molde.
+
+**Alternativa descartada:** conservar el patrón inline "por legibilidad".
+**Razón:** ocho repeticiones en una tabla, por cuatro tablas más, son 32
+sitios donde "abrir conexión" puede quedar inconsistente; un único método
+protegido (`QueryAsync<T>`, `ExecuteAsync`) concentra la fábrica y deja los
+métodos del repositorio en solo "el SQL de cada operación".
+
+**Pendiente del front:** la fila de la compuerta para la vista de `programa`
+se cierra cuando Sofía entregue el listado + formulario + errores 422
+(`reparto_equipo.md`, tarea 2).
+
+## Erratum D-v1-13 — el id de `area_conocimiento` no es de "exactamente 6"
+
+**El bug en la spec:** `6_contracts.md` §1 dice "422 si `id` no tiene
+exactamente 6 caracteres", pero los códigos reales del catálogo son de 4
+(`'1A01'`, `'5C01'`, `'7A01'`), la columna es `VARCHAR(6)` (máximo, no
+exacto) y el propio `7_quickstart.md` crea `"7A01"` esperando `201`.
+
+**Decisión:** el `id` se valida como **hasta 6 caracteres** (el máximo que
+cabe en `VARCHAR(6)`), además de obligatorio. Un id largo (> 6) → `422`.
+Aplicado en `AreaServicio` (POST y PUT) al construir la Historia 5.

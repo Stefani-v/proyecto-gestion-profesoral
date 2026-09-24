@@ -26,7 +26,7 @@
 
 `API` y `frontend` viven en este repositorio, como dos árboles separados
 que Docker Compose construye por separado (decisión del equipo, ver
-`constitution.md` Artículo 5).
+`1_constitution.md` Artículo 5).
 
 ```
 proyecto-gestion-profesoral/

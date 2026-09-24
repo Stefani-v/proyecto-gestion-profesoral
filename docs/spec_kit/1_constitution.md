@@ -117,7 +117,7 @@ PATCH (parcial → 200 con el mismo body).
 
 ## Artículo 9 — Convenciones fijas
 
-| Cosa                      | Convención                                                                                                                                                                                                                      |
+| Cosa                      | Convención                                                                                                                                                                                                                     |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Puertos del proyecto      | API **8036** · Frontend **8034** · SQL Server **21463** (puertos reservados de Gestión Profesoral; dentro de cada contenedor el servicio usa su puerto nativo: 8080/5173/1433)                                                    |
 | Rutas                     | `/` (diagnóstico) · `/swagger` (documentación interactiva) · `/api/areas-conocimiento` · `/api/terminos-clave` · `/api/lineas-investigacion` · `/api/programas` · `/api/redes` (v1)                                              |

@@ -1,7 +1,7 @@
 # 8_tasks.md — v1: Gestión Profesoral
 
 Regla: no se avanza de fase con la anterior en rojo. Un commit por fase
-como mínimo (0_METODOLOGIA.md §4.1).
+como mínimo (0_METODOLOGIA §4.1).
 
 ## Fase 0 — Inicio (ya cerrada al escribir este documento)
 
@@ -10,7 +10,7 @@ como mínimo (0_METODOLOGIA.md §4.1).
 
 ## Fase 1 — Elaboración (ya cerrada)
 
-- [x] `constitution.md`, `0_mapa_versiones.md`.
+- [x] `1_constitution.md`, `0_mapa_versiones.md`.
 - [x] `2_spec.md` con clarificaciones.
 - [x] `3_plan.md` + chequeo de constitución (PASA).
 - [x] `4_research.md`, `5_data_model.md`, `6_contracts.md`.

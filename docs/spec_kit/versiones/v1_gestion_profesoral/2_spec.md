@@ -43,10 +43,9 @@ versión, la v1 está TERMINADA cuando:
 1. Los 5 recursos responden CRUD completo (crear, listar, consultar por
    id, reemplazo completo, corrección parcial, retirar) con JSON y los
    códigos de estado correctos.
-2. El borrado es lógico en las 5 tablas; los listados solo devuelven
-   activos.
-3. El frontend permite ver y editar los 5 catálogos, consumiendo la API
-   por HTTP (nunca la base de datos directamente).
+2. El borrado es lógico en las 5 tablas; los listados solo devuelven activos.
+3. El frontend permite ver y editar los 5 catálogos, consumiendo la API por
+   HTTP (nunca la base de datos directamente).
 4. Ninguna consulta SQL concatena datos del cliente.
 5. `docker compose up -d --build` levanta la base de datos, la API y el
    frontend con un solo comando, y el `7_quickstart.md` pasa de punta a
@@ -71,7 +70,10 @@ acreditadora los pide.
 
 - Deja de aparecer en `GET /api/programas` (el listado por defecto).
 - Responde `404` si se consulta directamente por `GET /api/programas/{id}`.
-- **Sigue existiendo en la base de datos**, para que futuras versiones puedan consultar esos registros mediante un filtro explícito de "incluir inactivos",pero la decisión de NO borrar físicamente es la que lo deja posible.
+- **Sigue existiendo en la base de datos**, para que futuras versiones
+  puedan consultar esos registros mediante un filtro explícito de "incluir
+  inactivos", pero la decisión de NO borrar físicamente es la que lo deja
+  posible.
 - Esto satisface a Mauricio (no aparece para vincular docentes nuevos) y a
   Patricia (el dato no se pierde) al mismo tiempo, porque "quitar del
   listado" y "borrar el dato" son cosas distintas — la entrevista los
@@ -158,7 +160,7 @@ número por defecto, ni qué significa `total`. **Decisión:**
   `datos` = solo la página pedida (hasta `limite`). Así el cliente sabe si
   hay más resultados.
 
-## Fuera de alcance: preguntas abiertas de la entrevista, ya atendidas
+## Fuera de alcance / [NECESITA ACLARACIÓN] que NO se resuelve aquí
 
 - Pregunta abierta #2 de la entrevista ("¿se puede corregir el número de
   graduados hacia abajo?"): la Historia 2 SÍ permite corregir `graduados`
