@@ -35,6 +35,12 @@ builder.Services.AddScoped<IServicioArea, AreaServicio>();
 builder.Services.AddScoped<IRepositorioTermino, TerminoRepositorio>();
 builder.Services.AddScoped<IServicioTermino, TerminoServicio>();
 
+// Historia 7 — `linea_investigacion`: mismo molde (D-v1-12). El id es
+// INT IDENTITY (lo asigna la BD al hacer el INSERT, C2): sin clave natural
+// del cliente este recurso no tiene 409.
+builder.Services.AddScoped<IRepositorioLinea, LineaRepositorio>();
+builder.Services.AddScoped<IServicioLinea, LineaServicio>();
+
 // ---------- CORS ----------
 // El frontend (React en el puerto 8034) llama a la API desde el navegador;
 // sin este permiso, el navegador bloquearía la petición por política de mismo origen.
