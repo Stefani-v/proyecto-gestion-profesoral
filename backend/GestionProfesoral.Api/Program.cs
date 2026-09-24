@@ -28,6 +28,12 @@ builder.Services.AddScoped<IServicioPrograma, ProgramaServicio>();
 builder.Services.AddScoped<IRepositorioArea, AreaRepositorio>();
 builder.Services.AddScoped<IServicioArea, AreaServicio>();
 
+// Historia 6 — `termino_clave`: mismo molde (D-v1-12). Aquí la clave natural
+// es texto libre con espacios (va codificado en la URL), no un código del
+// catálogo.
+builder.Services.AddScoped<IRepositorioTermino, TerminoRepositorio>();
+builder.Services.AddScoped<IServicioTermino, TerminoServicio>();
+
 // ---------- CORS ----------
 // El frontend (React en el puerto 8034) llama a la API desde el navegador;
 // sin este permiso, el navegador bloquearía la petición por política de mismo origen.
