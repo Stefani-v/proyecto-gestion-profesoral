@@ -51,9 +51,9 @@ lista en rojo.
 
 ## Firma
 
-| Rol            | Nombre                   | Fecha                      |
-| -------------- | ------------------------ | -------------------------- |
-| Revisó y firma | **********\_\_********** | \_**\_/\_\_**/**\_\_\_\_** |
+| Rol            | Nombre            | Fecha      |
+| -------------- | ----------------- | ---------- |
+| Revisó y firma | Stefanía Valencia | 24/09/2026 |
 
 **Mientras esta lista tenga casillas sin marcar, la Fase 2 (Construcción)
 no debería empezar.**
