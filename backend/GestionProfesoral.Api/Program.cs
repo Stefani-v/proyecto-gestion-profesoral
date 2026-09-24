@@ -40,6 +40,12 @@ builder.Services.AddScoped<IServicioTermino, TerminoServicio>();
 builder.Services.AddScoped<IRepositorioLinea, LineaRepositorio>();
 builder.Services.AddScoped<IServicioLinea, LineaServicio>();
 
+// Historia 4 — `red`: CIERRE de los 5 recursos del paso 1, mismo molde
+// (D-v1-12). `idr` es INT IDENTITY (lo asigna la BD, sin 409) y `url` es
+// OPCIONAL (null en el 201 — Historia 4).
+builder.Services.AddScoped<IRepositorioRed, RedRepositorio>();
+builder.Services.AddScoped<IServicioRed, RedServicio>();
+
 // ---------- CORS ----------
 // El frontend (React en el puerto 8034) llama a la API desde el navegador;
 // sin este permiso, el navegador bloquearía la petición por política de mismo origen.
