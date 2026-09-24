@@ -20,7 +20,6 @@ builder.Services.AddSwaggerGen();               // genera la documentación inte
 // Fábrica de conexiones: sin estado, así que una sola instancia para toda la app.
 builder.Services.AddSingleton<SqlConnectionFactory>();
 // Repositorio y servicio: uno por petición HTTP (scoped), como manda el 3_plan.md.
-// Cada commit del paso 1 agrega aquí su recurso: área, término, línea y red.
 builder.Services.AddScoped<IRepositorioPrograma, ProgramaRepositorio>();
 builder.Services.AddScoped<IServicioPrograma, ProgramaServicio>();
 
