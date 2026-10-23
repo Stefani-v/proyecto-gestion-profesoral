@@ -143,7 +143,7 @@ CREATE TABLE docente (
 
 -- Tabla: estudios_realizados
 CREATE TABLE estudios_realizados (
-    id INT NOT NULL,
+    id INT IDENTITY(1,1) NOT NULL,
     titulo VARCHAR(45) NOT NULL,
     universidad VARCHAR(50) NOT NULL,
     fecha DATE NOT NULL,
