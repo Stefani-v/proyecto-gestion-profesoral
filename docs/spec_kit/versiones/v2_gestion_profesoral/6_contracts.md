@@ -916,6 +916,8 @@ donde antes había un `204`.
   `intereses_futuros` activo.
 - `DELETE /api/areas-conocimiento/{id}` → `409` si el área tiene
   `estudio_ac` activo.
+- `DELETE /api/lineas-investigacion/{id}` → `409` si la línea es la línea
+  de investigación principal de un docente activo.
 
 Ejemplo:
 

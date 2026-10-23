@@ -12,7 +12,7 @@ lista en rojo.
       `apoyo_profesoral`, `beca`) tienen sus endpoints documentados en
       `6_contracts.md` con el código de estado exacto.
 - [ ] Las **5 tablas de la v1** conservan sus endpoints y contratos,
-      salvo el `409` nuevo de C5 cuando tienen asociaciones v2 activas.
+      salvo los `409` nuevos de C5 cuando tienen asociaciones v2 activas.
 - [ ] Existen **80 procedimientos** (`16 tablas × 5 verbos`) en
       `db/gestion_profesoral.sql` y el conteo se comprueba con
       `sys.procedures`.
@@ -79,8 +79,8 @@ lista en rojo.
 - [ ] El quickstart (`7_quickstart.md`) se corrió de punta a punta en una
       máquina limpia (`docker compose down -v` incluido).
 - [ ] La regresión de la v1 pasó completa, con los mismos códigos que
-      antes salvo el `409` nuevo de C5 (maestro con asociaciones v2
-      activas).
+      antes salvo los `409` nuevos de C5 (maestro con asociaciones v2
+      activas, incluida la línea principal de un docente).
 - [ ] La colección de pruebas incluye los casos felices y los que deben
       fallar (409, 422, 404, 405).
 - [ ] El frontend muestra docentes con su detalle y permite agregar varios

@@ -32,8 +32,9 @@ como mínimo. Verificar = correr la sección correspondiente de
      `estudios_realizados.id IDENTITY`, `red_docente.fecha_fin DATE NULL`,
      `docente.nacionalidad`, `docente_departamento.programa`,
      `docente.total_estudios`.
-   - Ajustar `db/init.sh` para verificar la v2 (80 procedimientos y el
-     disparador, además de las 19 tablas y las 218 áreas).
+   - Ajustar `db/init.sh` por cortes: primero las 19 tablas y las 218
+     áreas; después los 25 SPs de la v1; al final los 80 SPs y el
+     disparador. Así `db-init` no queda en rojo entre pasos.
    - Verificar: `docker compose down -v && docker compose up -d --build`;
      `db-init` termina en verde.
 
@@ -129,11 +130,22 @@ como mínimo. Verificar = correr la sección correspondiente de
 
 ### Transversales (aplican a toda la v2)
 
-17. **Regresión de la v1**
-    - Correr el bloque completo del quickstart, no solo "debería funcionar".
-    - Verificar: mismos códigos y cuerpos que en la v1.
+17. **409 nuevos de la v1**
+    - `DELETE` de `programa`, `red`, `termino_clave`, `area_conocimiento`
+      y `linea_investigacion` responde 409 cuando el maestro tiene
+      asociaciones v2 activas (C5).
+    - Los chequeos usan los repositorios hijos ya construidos; no hay SQL
+      cruzado en los servicios de la v1.
+    - Verificar: con asociación activa → 409 en castellano; sin asociación
+      → 204, igual que antes.
 
-18. **Endurecer validación y errores**
+18. **Regresión de la v1**
+    - Correr el bloque completo del quickstart, no solo "debería funcionar".
+    - Verificar: mismos códigos y cuerpos que en la v1, más los cinco 409
+      nuevos de C5 (`programa`, `red`, `termino_clave`, `area_conocimiento`
+      y `linea_investigacion`).
+
+19. **Endurecer validación y errores**
     - Revisar que ningún mensaje exponga el motor, que ningún repositorio
       tenga SQL de negocio, que ningún listado se olvide de `activo = 1`.
     - Verificar: apagar la base un instante y confirmar 500 genérico; crear

@@ -99,6 +99,27 @@ curl -s -X POST $BASE/docentes -H "Content-Type: application/json" -d '{
 }' -o /dev/null -w "%{http_code}\n"
 # esperado: 422 (fecha de nacimiento futura)
 
+# ---------- Línea de investigación: 409 con docente activo ----------
+LINEA_ID=$(curl -s -X POST $BASE/lineas-investigacion -H "Content-Type: application/json" -d '{
+  "nombre": "Línea de Prueba v2",
+  "descripcion": "Línea para probar el 409."
+}' | jq -r .id)
+# esperado: 201
+
+curl -s -X PATCH $BASE/docentes/1017245 -H "Content-Type: application/json" \
+  -d "{\"lineaInvestigacionPrincipal\":$LINEA_ID}" -o /dev/null -w "%{http_code}\n"
+# esperado: 200
+
+curl -s -X DELETE $BASE/lineas-investigacion/$LINEA_ID -o /dev/null -w "%{http_code}\n"
+# esperado: 409 (la línea principal de un docente activo bloquea el retiro)
+
+curl -s -X PATCH $BASE/docentes/1017245 -H "Content-Type: application/json" \
+  -d '{"lineaInvestigacionPrincipal":null}' -o /dev/null -w "%{http_code}\n"
+# esperado: 200
+
+curl -s -X DELETE $BASE/lineas-investigacion/$LINEA_ID -o /dev/null -w "%{http_code}\n"
+# esperado: 204
+
 # ---------- Detalle en lote: dos estudios en UNA petición ----------
 curl -s -X POST $BASE/docentes/1017245/estudios-realizados \
   -H "Content-Type: application/json" -d '{
@@ -346,6 +367,22 @@ curl -s -X POST $BASE/apoyos-profesorales -H "Content-Type: application/json" -d
   \"conApoyo\": true, \"institucion\": \"Colciencias\", \"tipo\": \"Beca\"
 }" -o /dev/null -w "%{http_code}\n"
 # esperado: 200 (reactiva la fila inactiva)
+
+# ---------- 409 de la v1: maestros con asociaciones v2 activas ----------
+# En este punto la vinculación, la red docente, el interés y el área del
+# estudio siguen activos, así que los cuatro maestros de la v1 no se pueden
+# retirar (C5).
+curl -s -X DELETE $BASE/programas/$PROGRAMA_ID -o /dev/null -w "programa: %{http_code}\n"
+# esperado: 409 (tiene docente_departamento activo)
+
+curl -s -X DELETE $BASE/redes/$RED_ID -o /dev/null -w "red: %{http_code}\n"
+# esperado: 409 (tiene red_docente activa)
+
+curl -s -X DELETE "$BASE/terminos-clave/machine%20learning" -o /dev/null -w "término: %{http_code}\n"
+# esperado: 409 (tiene intereses_futuros activo)
+
+curl -s -X DELETE $BASE/areas-conocimiento/1A01 -o /dev/null -w "área: %{http_code}\n"
+# esperado: 409 (tiene estudio_ac activo)
 
 # ---------- Retirar el detalle y después el maestro ----------
 # Primero se retiran los uno a uno; el estudio no se puede retirar con ellos activos.

@@ -186,8 +186,9 @@ hijos activos. Es una regla de negocio y se decide aquí:
   `apoyo_profesoral`, `beca` y `estudio_ac`.
 - La misma regla aplica a los maestros de la v1 cuando tienen asociaciones
   activas de la v2: `programa` con `docente_departamento`, `red` con
-  `red_docente`, `termino_clave` con `intereses_futuros` y
-  `area_conocimiento` con `estudio_ac`.
+  `red_docente`, `termino_clave` con `intereses_futuros`,
+  `area_conocimiento` con `estudio_ac` y `linea_investigacion` con
+  `docente` que la tenga como línea principal.
 
 No hay borrado en cascada. El usuario debe retirar primero el detalle.
 
@@ -405,11 +406,11 @@ puede llamarse `Experiencia`; el nombre físico de la tabla queda como está.
 - Errores `{error, mensaje}` y 422 `{error, detalles}`.
 - `activo` nunca editable.
 - Fechas `YYYY-MM-DD`.
-- Los códigos de estado de la v1 no cambian, salvo el `409` nuevo de C5
+- Los códigos de estado de la v1 no cambian, salvo los `409` nuevos de C5
   cuando el maestro tiene asociaciones activas de la v2: la regresión debe
   dar los mismos resultados en todo lo demás.
 
-La única diferencia visible en la v1 es el `409` al retirar un maestro
+La única diferencia visible en la v1 son los `409` al retirar un maestro
 que ya tiene asociaciones activas de la v2 (C5); el resto de los códigos
 se conserva. Por dentro, el SQL ahora está en procedimientos, no en los
 repositorios.
