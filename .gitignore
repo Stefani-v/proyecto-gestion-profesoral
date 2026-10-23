@@ -15,6 +15,7 @@ node_modules/
 dist/
 *.local
 build/
+.vite/
 
 # ===== Sistema =====
 .DS_Store

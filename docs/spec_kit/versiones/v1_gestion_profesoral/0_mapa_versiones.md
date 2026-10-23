@@ -27,7 +27,7 @@ versión **no está cerrada** si la API responde y la pantalla no.
   separados**.
 
 Está exigido por los artículos 2 (stack) y 5 (un solo comando) de la
-[constitución](constitution.md).
+[constitución](../../1_constitution.md).
 
 ## La ruta
 
@@ -49,7 +49,7 @@ Las 19 tablas de la base, repartidas:
 | v3      | `rol` · `usuario` · `rol_usuario`                                                                                                                                                            |
 
 > **Ojo:** las 19 tablas **existen en la base desde la v1** (Artículo 6 de
-> la [constitución](constitution.md) — `db/gestion_profesoral.sql` las
+> la [constitución](../../1_constitution.md) — `db/gestion_profesoral.sql` las
 > crea completas, copiadas del curso). Lo que reparte esta tabla es qué
 > puede **nombrar el código** de cada versión, no qué existe en el motor.
 

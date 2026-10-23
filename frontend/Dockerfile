@@ -5,7 +5,7 @@
 # asume el proyecto Vite estándar con `npm run dev`.
 # Si la estructura final cambia, ajusta el CMD.
 
-FROM node:22-alpine
+FROM node:22
 
 WORKDIR /app
 

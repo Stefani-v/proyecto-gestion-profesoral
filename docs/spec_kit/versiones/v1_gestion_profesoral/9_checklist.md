@@ -32,7 +32,7 @@ lista en rojo.
 ## Compuerta 2 — Constitución
 
 - [ ] `3_plan.md` fue revisado artículo por artículo contra
-      `constitution.md` y no hay ninguna fila en rojo.
+      `1_constitution.md` y no hay ninguna fila en rojo.
 
 ## Antes de cerrar (Compuerta 3, esta misma)
 
@@ -51,9 +51,9 @@ lista en rojo.
 
 ## Firma
 
-| Rol            | Nombre                   | Fecha                      |
-| -------------- | ------------------------ | -------------------------- |
-| Revisó y firma | **********\_\_********** | \_**\_/\_\_**/**\_\_\_\_** |
+| Rol            | Nombre            | Fecha      |
+| -------------- | ----------------- | ---------- |
+| Revisó y firma | Stefanía Valencia | 24/09/2026 |
 
 **Mientras esta lista tenga casillas sin marcar, la Fase 2 (Construcción)
 no debería empezar.**

@@ -9,7 +9,7 @@ Convenciones globales:
 - `total` en un listado es la cantidad **global** de filas activas (sin
   aplicar `limite`); `datos` es solo la página pedida.
 - Todo error de validación tiene el formato del Artículo 9 de
-  `constitution.md`.
+  `1_constitution.md`.
 - `activo` nunca se expone como campo editable desde el cliente: se
   maneja solo con el endpoint de retirar.
 
