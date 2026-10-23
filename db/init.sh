@@ -26,6 +26,9 @@ DB=gestion_profesoral
 # curso) y 218 filas de catálogo. Si el .sql cambia de escala, cambia aquí.
 TABLAS_ESPERADAS=19
 CATALOGO_ESPERADO=218
+SP_V1_ESPERADOS=25
+SP_TOTAL_ESPERADOS=80
+TRIGGER_ESPERADO=1
 
 # Sin contraseña no hay nada que hacer: fallar aquí, con mensaje claro, es
 # mejor que a mitad de una carga.
@@ -70,13 +73,21 @@ HAY=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
 
 if [ "$HAY" -eq "$TABLAS_ESPERADAS" ]; then
   # Tablas completas: falta ver que el catálogo esté sembrado.
-  # (Solo consultamos area_conocimiento si las tablas existen: con -b, la
-  # consulta fallaría en una base recién creada y abortaría el script.)
   FILAS=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
     -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM area_conocimiento")
   if [ "$FILAS" -eq "$CATALOGO_ESPERADO" ]; then
-    echo "[init] Ya todo cargado ($HAY tablas, $FILAS áreas). No se hace nada."
-    exit 0
+    SP_COUNT=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
+      -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.procedures WHERE name LIKE 'sp[_]%'" 2>/dev/null || echo 0)
+    TRG_COUNT=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
+      -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.triggers WHERE name = 'trg_estudios_realizados_total'" 2>/dev/null || echo 0)
+    if [ "$SP_COUNT" -ge "$SP_V1_ESPERADOS" ] && [ "$TRG_COUNT" -ge "$TRIGGER_ESPERADO" ]; then
+      echo "[init] Ya todo cargado ($HAY tablas, $FILAS áreas, $SP_COUNT SPs, trigger=$TRG_COUNT). No se hace nada."
+      exit 0
+    elif [ "$SP_COUNT" -ge "$SP_V1_ESPERADOS" ] && [ "$TRG_COUNT" -lt "$TRIGGER_ESPERADO" ]; then
+      echo "[init] SPs de v1 presentes ($SP_COUNT). Se ejecuta el script para completar trigger."
+    else
+      echo "[init] Base parcial ($SP_COUNT SPs). Se ejecuta el script para completar."
+    fi
   fi
 fi
 
@@ -88,6 +99,10 @@ HAY_FINAL=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
   -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.tables")
 FILAS_FINAL=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
   -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM area_conocimiento")
+SP_FINAL=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
+  -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.procedures WHERE name LIKE 'sp[_]%'" 2>/dev/null || echo 0)
+TRG_FINAL=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
+  -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.triggers WHERE name = 'trg_estudios_realizados_total'" 2>/dev/null || echo 0)
 
 if [ "$HAY_FINAL" -ne "$TABLAS_ESPERADAS" ] || [ "$FILAS_FINAL" -ne "$CATALOGO_ESPERADO" ]; then
   echo "[init] ERROR: carga incompleta (tablas=$HAY_FINAL/$TABLAS_ESPERADAS," >&2
@@ -95,4 +110,4 @@ if [ "$HAY_FINAL" -ne "$TABLAS_ESPERADAS" ] || [ "$FILAS_FINAL" -ne "$CATALOGO_E
   exit 1
 fi
 
-echo "[init] Listo: $HAY_FINAL tablas y $FILAS_FINAL áreas. La v1 puede arrancar."
+echo "[init] Listo: $HAY_FINAL tablas, $FILAS_FINAL áreas, $SP_FINAL procedimientos, trigger=$TRG_FINAL."
