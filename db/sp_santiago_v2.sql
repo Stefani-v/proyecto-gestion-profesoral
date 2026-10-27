@@ -120,19 +120,34 @@ CREATE OR ALTER PROCEDURE sp_crear_apoyo_profesoral
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    -- Ya hay una fila ACTIVA para ese estudio: la API responde 409.
     IF EXISTS (SELECT 1 FROM apoyo_profesoral WHERE estudios = @estudios AND activo = 1)
     BEGIN
-        SELECT 'EXISTS' AS resultado;
+        SELECT 'existente' AS resultado;
         RETURN;
     END
+
+    -- Había una fila RETIRADA: se reactiva y la API responde 200.
     IF EXISTS (SELECT 1 FROM apoyo_profesoral WHERE estudios = @estudios AND activo = 0)
     BEGIN
-        UPDATE apoyo_profesoral SET con_apoyo = @con_apoyo, institucion = @institucion, tipo = @tipo, activo = 1 WHERE estudios = @estudios;
-        SELECT estudios, con_apoyo AS conApoyo, institucion, tipo, activo FROM apoyo_profesoral WHERE estudios = @estudios;
+        UPDATE apoyo_profesoral
+        SET con_apoyo = @con_apoyo, institucion = @institucion, tipo = @tipo, activo = 1
+        WHERE estudios = @estudios AND activo = 0;
+
+        SELECT 'reactivada' AS resultado;
+        SELECT estudios, con_apoyo AS conApoyo, institucion, tipo, activo
+        FROM apoyo_profesoral WHERE estudios = @estudios;
         RETURN;
     END
-    INSERT INTO apoyo_profesoral (estudios, con_apoyo, institucion, tipo, activo) VALUES (@estudios, @con_apoyo, @institucion, @tipo, 1);
-    SELECT estudios, con_apoyo AS conApoyo, institucion, tipo, activo FROM apoyo_profesoral WHERE estudios = @estudios;
+
+    -- No existía: fila nueva; la API responde 201.
+    INSERT INTO apoyo_profesoral (estudios, con_apoyo, institucion, tipo, activo)
+    VALUES (@estudios, @con_apoyo, @institucion, @tipo, 1);
+
+    SELECT 'nueva' AS resultado;
+    SELECT estudios, con_apoyo AS conApoyo, institucion, tipo, activo
+    FROM apoyo_profesoral WHERE estudios = @estudios;
 END
 GO
 CREATE OR ALTER PROCEDURE sp_actualizar_apoyo_profesoral
@@ -186,10 +201,35 @@ CREATE OR ALTER PROCEDURE sp_crear_beca
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF EXISTS (SELECT 1 FROM beca WHERE estudios = @estudios AND activo = 1) BEGIN SELECT 'EXISTS' AS resultado; RETURN; END
-    IF EXISTS (SELECT 1 FROM beca WHERE estudios = @estudios AND activo = 0) BEGIN UPDATE beca SET tipo = @tipo, institucion = @institucion, fecha_inicio = @fecha_inicio, fecha_fin = @fecha_fin, activo = 1 WHERE estudios = @estudios; SELECT estudios, tipo, institucion, fecha_inicio AS fechaInicio, fecha_fin AS fechaFin, activo FROM beca WHERE estudios = @estudios; RETURN; END
-    INSERT INTO beca (estudios, tipo, institucion, fecha_inicio, fecha_fin, activo) VALUES (@estudios, @tipo, @institucion, @fecha_inicio, @fecha_fin, 1);
-    SELECT estudios, tipo, institucion, fecha_inicio AS fechaInicio, fecha_fin AS fechaFin, activo FROM beca WHERE estudios = @estudios;
+
+    -- Ya hay una beca ACTIVA para ese estudio: la API responde 409.
+    IF EXISTS (SELECT 1 FROM beca WHERE estudios = @estudios AND activo = 1)
+    BEGIN
+        SELECT 'existente' AS resultado;
+        RETURN;
+    END
+
+    -- Había una beca RETIRADA: se reactiva y la API responde 200.
+    IF EXISTS (SELECT 1 FROM beca WHERE estudios = @estudios AND activo = 0)
+    BEGIN
+        UPDATE beca
+        SET tipo = @tipo, institucion = @institucion, fecha_inicio = @fecha_inicio,
+            fecha_fin = @fecha_fin, activo = 1
+        WHERE estudios = @estudios AND activo = 0;
+
+        SELECT 'reactivada' AS resultado;
+        SELECT estudios, tipo, institucion, fecha_inicio AS fechaInicio, fecha_fin AS fechaFin, activo
+        FROM beca WHERE estudios = @estudios;
+        RETURN;
+    END
+
+    -- No existía: fila nueva; la API responde 201.
+    INSERT INTO beca (estudios, tipo, institucion, fecha_inicio, fecha_fin, activo)
+    VALUES (@estudios, @tipo, @institucion, @fecha_inicio, @fecha_fin, 1);
+
+    SELECT 'nueva' AS resultado;
+    SELECT estudios, tipo, institucion, fecha_inicio AS fechaInicio, fecha_fin AS fechaFin, activo
+    FROM beca WHERE estudios = @estudios;
 END
 GO
 CREATE OR ALTER PROCEDURE sp_actualizar_beca
@@ -217,13 +257,25 @@ GO
 
 -- ESTUDIO_AC
 CREATE OR ALTER PROCEDURE sp_listar_estudio_ac
-    @limite INT = 20
+    @limite INT = 20,
+    @estudio INT = NULL
 AS
 BEGIN
     SET NOCOUNT ON;
     IF @limite IS NULL SET @limite = 20;
-    SELECT COUNT(*) AS total FROM estudio_ac WHERE activo = 1;
-    SELECT TOP (@limite) estudio, area_conocimiento AS areaConocimiento, activo FROM estudio_ac WHERE activo = 1 ORDER BY estudio, area_conocimiento;
+
+    IF @estudio IS NULL
+    BEGIN
+        SELECT COUNT(*) AS total FROM estudio_ac WHERE activo = 1;
+        SELECT TOP (@limite) estudio, area_conocimiento AS areaConocimiento, activo
+        FROM estudio_ac WHERE activo = 1 ORDER BY estudio, area_conocimiento;
+    END
+    ELSE
+    BEGIN
+        SELECT COUNT(*) AS total FROM estudio_ac WHERE activo = 1 AND estudio = @estudio;
+        SELECT TOP (@limite) estudio, area_conocimiento AS areaConocimiento, activo
+        FROM estudio_ac WHERE activo = 1 AND estudio = @estudio ORDER BY area_conocimiento;
+    END
 END
 GO
 CREATE OR ALTER PROCEDURE sp_consultar_estudio_ac
@@ -241,10 +293,21 @@ CREATE OR ALTER PROCEDURE sp_crear_estudio_ac
 AS
 BEGIN
     SET NOCOUNT ON;
-    IF EXISTS (SELECT 1 FROM estudio_ac WHERE estudio = @estudio AND area_conocimiento = @area_conocimiento AND activo = 1) BEGIN SELECT 'EXISTS' AS resultado; RETURN; END
-    IF EXISTS (SELECT 1 FROM estudio_ac WHERE estudio = @estudio AND area_conocimiento = @area_conocimiento AND activo = 0) BEGIN UPDATE estudio_ac SET activo = 1 WHERE estudio = @estudio AND area_conocimiento = @area_conocimiento; SELECT estudio, area_conocimiento AS areaConocimiento, activo FROM estudio_ac WHERE estudio = @estudio AND area_conocimiento = @area_conocimiento; RETURN; END
-    INSERT INTO estudio_ac (estudio, area_conocimiento, activo) VALUES (@estudio, @area_conocimiento, 1);
-    SELECT estudio, area_conocimiento AS areaConocimiento, activo FROM estudio_ac WHERE estudio = @estudio AND area_conocimiento = @area_conocimiento;
+
+    -- La pareja ya existe, ACTIVA o RETIRADA: la clave natural sigue ocupada
+    -- (misma regla que las tablas puente de la v1: crear → retirar → crear = 409).
+    IF EXISTS (SELECT 1 FROM estudio_ac WHERE estudio = @estudio AND area_conocimiento = @area_conocimiento)
+    BEGIN
+        SELECT 'existente' AS resultado;
+        RETURN;
+    END
+
+    INSERT INTO estudio_ac (estudio, area_conocimiento, activo)
+    VALUES (@estudio, @area_conocimiento, 1);
+
+    SELECT 'nueva' AS resultado;
+    SELECT estudio, area_conocimiento AS areaConocimiento, activo
+    FROM estudio_ac WHERE estudio = @estudio AND area_conocimiento = @area_conocimiento;
 END
 GO
 CREATE OR ALTER PROCEDURE sp_actualizar_estudio_ac

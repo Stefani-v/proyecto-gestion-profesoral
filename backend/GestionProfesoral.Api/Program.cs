@@ -46,6 +46,23 @@ builder.Services.AddScoped<IServicioLinea, LineaServicio>();
 builder.Services.AddScoped<IRepositorioRed, RedRepositorio>();
 builder.Services.AddScoped<IServicioRed, RedServicio>();
 
+// ==================================================================
+// v2 — tablas asignadas a Santiago (Fase B)
+// ==================================================================
+// `estudios_realizados`: maestro de apoyo_profesoral, beca y estudio_ac.
+builder.Services.AddScoped<IEstudioRealizadoRepositorio, EstudioRealizadoRepositorio>();
+builder.Services.AddScoped<IEstudioRealizadoServicio, EstudioRealizadoServicio>();
+
+// Uno a uno con estudios_realizados (clave: estudios).
+builder.Services.AddScoped<IApoyoProfesoralRepositorio, ApoyoProfesoralRepositorio>();
+builder.Services.AddScoped<IApoyoProfesoralServicio, ApoyoProfesoralServicio>();
+builder.Services.AddScoped<IBecaRepositorio, BecaRepositorio>();
+builder.Services.AddScoped<IBecaServicio, BecaServicio>();
+
+// Tabla puente sin atributos (solo GET/POST/DELETE).
+builder.Services.AddScoped<IEstudioAcRepositorio, EstudioAcRepositorio>();
+builder.Services.AddScoped<IEstudioAcServicio, EstudioAcServicio>();
+
 // ---------- CORS ----------
 // El frontend (React en el puerto 8034) llama a la API desde el navegador;
 // sin este permiso, el navegador bloquearía la petición por política de mismo origen.
