@@ -1,11 +1,6 @@
-// Contenedor (Smart Component) de una pestaña: decide QUÉ se muestra.
-//   · lista → formulario (nuevo/editar) → vuelve a lista y recarga.
-//   · retirar: confirma con el usuario antes de llamar a la API.
-// La lógica de dominio (fetch de la API) NO vive aquí: se delega en
-// useListado y en api/recursos (Dependency Inversion).
-
+// Contenedor (Smart Component) de una pestaña
 import { useState } from "react";
-import { crear, reemplazar, retirar } from "../services/recursos";
+import { crear, reemplazar, retirar, construirRutaClave } from "../services/recursos";
 import { useListado } from "./useListado";
 import { ListadoRecurso } from "../components/recurso/ListadoRecurso";
 import { FormularioRecurso } from "../components/recurso/FormularioRecurso";
@@ -39,17 +34,17 @@ export function VistaRecurso({ def }: Props) {
 
   async function guardar(cuerpo: Registro) {
     if (modo === "editar" && editando) {
-      const clave = String(editando[def.campoClave]);
-      await reemplazar(def, clave, cuerpo);
+      const clave = construirRutaClave(def, editando);
+      await reemplazar(def, clave, { ...editando, ...cuerpo });
     } else {
       await crear(def, cuerpo);
     }
   }
 
   async function confirmarRetiro(fila: Registro) {
-    const clave = String(fila[def.campoClave]);
+    const clave = construirRutaClave(def, fila);
     if (!window.confirm(`¿Retirar "${clave}"?`)) return;
-    await retirar(def, clave);
+    await retirar(def, clave, fila);
     void listado.cargar();
   }
 

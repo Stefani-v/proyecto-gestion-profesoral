@@ -1,12 +1,29 @@
-// Operaciones HTTP de un recurso. Un nivel por encima del cliente genérico:
-// aquí se sabe que un recurso se lita/crea/reeemplaza/retira y cómo armar la
-// URL. Los componentes no construyen rutas a mano (Dependency Inversion:
-// dependen de estas funciones, no de fetch ni de la forma del endpoint).
-
+// Operaciones HTTP de un recurso.
 import { pedirJson } from "./api";
 import type { DefinicionRecurso, Registro, RespuestaPagina } from "../modelos/recurso";
 
-// Total de activos y página con ?limite= (default del contrato §Paginación).
+// Claves compuestas v2
+const RUTAS_COMPUESTAS: Record<string, (fila: Registro) => string> = {
+  "vinculaciones-docente": (fila) => `${fila.docente}/${fila.programa}`,
+  "intereses-futuros": (fila) => `${fila.docente}/${encodeURIComponent(String(fila.terminoClave))}`,
+  "redes-docente": (fila) => `${fila.red}/${fila.docente}`,
+};
+
+const RUTAS_COMPUESTAS_POR_CLAVE: Record<string, (_def: DefinicionRecurso, _clave: string, cuerpo?: Registro) => string> = {
+  "vinculaciones-docente": (_def, _clave, cuerpo) => {
+    if (cuerpo?.docente && cuerpo?.programa) return `${cuerpo.docente}/${cuerpo.programa}`;
+    return _clave;
+  },
+  "intereses-futuros": (_def, _clave, cuerpo) => {
+    if (cuerpo?.docente && cuerpo?.terminoClave) return `${cuerpo.docente}/${encodeURIComponent(String(cuerpo.terminoClave))}`;
+    return _clave;
+  },
+  "redes-docente": (_def, _clave, cuerpo) => {
+    if (cuerpo?.red && cuerpo?.docente) return `${cuerpo.red}/${cuerpo.docente}`;
+    return _clave;
+  },
+};
+
 export function listar(def: DefinicionRecurso, limite = 20) {
   return pedirJson<RespuestaPagina<Registro>>(`/api/${def.ruta}?limite=${limite}`);
 }
@@ -22,17 +39,25 @@ export function crear(def: DefinicionRecurso, cuerpo: Registro) {
   });
 }
 
-// Reemplazo completo (PUT): la clave va en la URL y debe coincidir con la
-// del cuerpo (el 422 lo valida la API, contract.md).
 export function reemplazar(def: DefinicionRecurso, clave: string, cuerpo: Registro) {
-  return pedirJson<Registro>(`/api/${def.ruta}/${encodeURIComponent(clave)}`, {
+  const builder = RUTAS_COMPUESTAS_POR_CLAVE[def.ruta];
+  const rutaClave = typeof builder === "function" ? builder(def, clave, cuerpo) : encodeURIComponent(clave);
+  return pedirJson<Registro>(`/api/${def.ruta}/${rutaClave}`, {
     method: "PUT",
     body: JSON.stringify(cuerpo),
   });
 }
 
-export function retirar(def: DefinicionRecurso, clave: string) {
-  return pedirJson<void>(`/api/${def.ruta}/${encodeURIComponent(clave)}`, {
+export function retirar(def: DefinicionRecurso, clave: string, fila?: Registro) {
+  const builder = RUTAS_COMPUESTAS[def.ruta];
+  const rutaClave = typeof builder === "function" && fila ? builder(fila) : encodeURIComponent(clave);
+  return pedirJson<void>(`/api/${def.ruta}/${rutaClave}`, {
     method: "DELETE",
   });
+}
+
+export function construirRutaClave(def: DefinicionRecurso, fila: Registro) {
+  const builder = RUTAS_COMPUESTAS[def.ruta];
+  if (typeof builder === "function") return builder(fila);
+  return String(fila[def.campoClave]);
 }

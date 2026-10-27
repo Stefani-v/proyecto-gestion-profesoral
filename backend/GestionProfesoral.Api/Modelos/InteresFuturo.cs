@@ -1,10 +1,16 @@
-﻿namespace GestionProfesoral.Api.Modelos
+using System.Text.Json.Serialization;
+
+namespace GestionProfesoral.Api.Modelos
 {
     public class InteresFuturo
     {
-        public int Id { get; set; }
-        public int DocenteId { get; set; }
-        public string Descripcion { get; set; } = string.Empty;
+        [JsonPropertyName("docente")]
+        public int Docente { get; set; }
+
+        [JsonPropertyName("terminoClave")]
+        public string TerminoClave { get; set; } = string.Empty;
+
+        [JsonPropertyName("activo")]
         public bool Activo { get; set; } = true;
     }
 }

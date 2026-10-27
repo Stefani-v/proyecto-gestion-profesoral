@@ -134,8 +134,9 @@ CREATE TABLE docente (
     perfil VARCHAR(MAX) NOT NULL,
     cat_minciencia VARCHAR(45),
     conv_minciencia VARCHAR(45) NOT NULL,
-    nacionalidaad VARCHAR(45) NOT NULL,
+    nacionalidad VARCHAR(45) NOT NULL,
     linea_investigacion_principal INT,
+    total_estudios INT NOT NULL DEFAULT 0,
     activo BIT NOT NULL DEFAULT 1,
     PRIMARY KEY (cedula),
     FOREIGN KEY (linea_investigacion_principal) REFERENCES linea_investigacion(id)
@@ -143,7 +144,7 @@ CREATE TABLE docente (
 
 -- Tabla: estudios_realizados
 CREATE TABLE estudios_realizados (
-    id INT NOT NULL,
+    id INT IDENTITY(1,1) NOT NULL,
     titulo VARCHAR(45) NOT NULL,
     universidad VARCHAR(50) NOT NULL,
     fecha DATE NOT NULL,
@@ -162,15 +163,15 @@ CREATE TABLE estudios_realizados (
 -- Tabla: docente_departamento
 CREATE TABLE docente_departamento (
     docente INT NOT NULL,
-    departamento INT NOT NULL,
+    programa INT NOT NULL,
     dedicacion VARCHAR(15) NOT NULL,
     modalidad VARCHAR(45) NOT NULL,
     fecha_ingreso DATE NOT NULL,
     fecha_salida DATE,
     activo BIT NOT NULL DEFAULT 1,
-    PRIMARY KEY (docente, departamento),
+    PRIMARY KEY (docente, programa),
     FOREIGN KEY (docente) REFERENCES docente(cedula),
-    FOREIGN KEY (departamento) REFERENCES programa(id)
+    FOREIGN KEY (programa) REFERENCES programa(id)
 );
 
 -- Tabla: intereses_futuros
@@ -227,7 +228,7 @@ CREATE TABLE red_docente (
     red INT NOT NULL,
     docente INT NOT NULL,
     fecha_inicio DATE NOT NULL,
-    fecha_fin VARCHAR(45),
+    fecha_fin DATE,
     act_destacadas VARCHAR(MAX) NOT NULL,
     activo BIT NOT NULL DEFAULT 1,
     PRIMARY KEY (red, docente),

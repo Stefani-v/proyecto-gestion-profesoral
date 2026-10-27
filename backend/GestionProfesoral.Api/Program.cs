@@ -46,6 +46,24 @@ builder.Services.AddScoped<IServicioLinea, LineaServicio>();
 builder.Services.AddScoped<IRepositorioRed, RedRepositorio>();
 builder.Services.AddScoped<IServicioRed, RedServicio>();
 
+// Persona A — Docente, vinculaciones y intereses futuros (v2)
+builder.Services.AddScoped<IRepositorioDocente, DocenteRepositorio>();
+builder.Services.AddScoped<IServicioDocente, DocenteServicio>();
+builder.Services.AddScoped<IRepositorioVinculacionDocente, VinculacionDocenteRepositorio>();
+builder.Services.AddScoped<IServicioVinculacionDocente, VinculacionDocenteServicio>();
+builder.Services.AddScoped<IRepositorioInteresFuturo, InteresFuturoRepositorio>();
+builder.Services.AddScoped<IServicioInteresFuturo, InteresFuturoServicio>();
+
+// Persona A v2 — evaluaciones, reconocimientos, experiencias, red_docente
+builder.Services.AddScoped<IRepositorioEvaluacionDocente, EvaluacionDocenteRepositorio>();
+builder.Services.AddScoped<IServicioEvaluacionDocente, EvaluacionDocenteServicio>();
+builder.Services.AddScoped<IRepositorioReconocimiento, ReconocimientoRepositorio>();
+builder.Services.AddScoped<IServicioReconocimiento, ReconocimientoServicio>();
+builder.Services.AddScoped<IRepositorioExperiencia, ExperienciaRepositorio>();
+builder.Services.AddScoped<IServicioExperiencia, ExperienciaServicio>();
+builder.Services.AddScoped<IRepositorioRedDocente, RedDocenteRepositorio>();
+builder.Services.AddScoped<IServicioRedDocente, RedDocenteServicio>();
+
 // ---------- CORS ----------
 // El frontend (React en el puerto 8034) llama a la API desde el navegador;
 // sin este permiso, el navegador bloquearía la petición por política de mismo origen.

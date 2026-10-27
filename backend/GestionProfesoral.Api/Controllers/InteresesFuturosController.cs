@@ -1,28 +1,39 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using GestionProfesoral.Api.Modelos;
+using GestionProfesoral.Api.Servicios;
 
 namespace GestionProfesoral.Api.Controllers
 {
     [ApiController]
-    [Route("api/intereses_futuros")]
+    [Route("api/intereses-futuros")]
     public class InteresesFuturosController : ControllerBase
     {
-        [HttpGet]
-        public IActionResult Listar() => Ok(new List<InteresFuturo>());
+        private readonly IServicioInteresFuturo _servicio;
 
-        [HttpGet("{id}")]
-        public IActionResult ObtenerPorId(int id) => Ok(new InteresFuturo { Id = id, DocenteId = 1, Descripcion = "Investigación en IA" });
+        public InteresesFuturosController(IServicioInteresFuturo servicio)
+        {
+            _servicio = servicio;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Listar([FromQuery] int? limite)
+        {
+            var resultado = await _servicio.ListarAsync(limite);
+            return Ok(resultado);
+        }
 
         [HttpPost]
-        public IActionResult Crear([FromBody] InteresFuturo model) => StatusCode(201, model);
+        public async Task<IActionResult> Crear([FromBody] InteresFuturo interes)
+        {
+            var creado = await _servicio.CrearAsync(interes);
+            return StatusCode(201, creado);
+        }
 
-        [HttpPut("{id}")]
-        public IActionResult Reemplazar(int id, [FromBody] InteresFuturo model) => Ok(model);
-
-        [HttpPatch("{id}")]
-        public IActionResult ActualizarParcial(int id, [FromBody] InteresFuturo model) => NoContent();
-
-        [HttpDelete("{id}")]
-        public IActionResult Eliminar(int id) => NoContent();
+        [HttpDelete("{docente}/{terminoClave}")]
+        public async Task<IActionResult> Eliminar(int docente, string terminoClave)
+        {
+            await _servicio.EliminarAsync(docente, terminoClave);
+            return NoContent();
+        }
     }
 }

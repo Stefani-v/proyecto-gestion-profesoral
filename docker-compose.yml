@@ -37,18 +37,16 @@ services:
     build: ./backend
     container_name: gestion-profesoral-api
     ports:
-      - "8036:8080"           # 8036 en el host, 8080 dentro del contenedor
+      - "8036:8080"
     environment:
-      # "ConnectionStrings__Default" se lee como ConnectionStrings:Default
-      # en ASP.NET Core (Dapper la usa para abrir la conexión a la BD).
-      # $$ no se usa aquí: queremos el valor REAL desde .env.
-      ConnectionStrings__Default: "Server=sqlserver;Database=gestion_profesoral;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
-      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__GestionProfesoral: "Server=sqlserver,1433;Database=gestion_profesoral;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ASPNETCORE_URLS: "http://+:8080"
+      ASPNETCORE_ENVIRONMENT: "Development"
     depends_on:
       sqlserver:
         condition: service_healthy
     volumes:
-      - ./backend:/app       # API en modo desarrollo: guardar un .cs recompila solo
+      - ./backend/GestionProfesoral.Api:/app/GestionProfesoral.Api
     restart: unless-stopped
 
   frontend:
