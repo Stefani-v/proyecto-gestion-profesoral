@@ -1,1 +1,105 @@
-﻿using System.Data;\r\nusing Dapper;\r\nusing GestionProfesoral.Api.Modelos;\r\n\r\nnamespace GestionProfesoral.Api.Repositorios;\r\n\r\npublic class LineaRepositorio : IRepositorioLinea\r\n{\r\n    private readonly SqlConnectionFactory _fabrica;\r\n    public LineaRepositorio(SqlConnectionFactory fabrica) { _fabrica = fabrica; }\r\n\r\n    public async Task<List<LineaInvestigacion>> ObtenerTodosAsync(int limite)\r\n    {\r\n        using var conexion = _fabrica.Crear();\r\n        var grid = await conexion.QueryMultipleAsync("sp_listar_linea_investigacion", new { limite }, commandType: CommandType.StoredProcedure);\r\n        _ = await grid.ReadFirstOrDefaultAsync<int?>();\r\n        var filas = await grid.ReadAsync();\r\n        return filas.Select(r => new LineaInvestigacion { Id = r.id, Nombre = r.nombre, Activo = r.activo ?? true }).ToList();\r\n    }\r\n\r\n    public async Task<int> ContarActivasAsync()\r\n    {\r\n        using var conexion = _fabrica.Crear();\r\n        var grid = await conexion.QueryMultipleAsync("sp_listar_linea_investigacion", new { limite = 1 }, commandType: CommandType.StoredProcedure);\r\n        var total = await grid.ReadFirstOrDefaultAsync<int?>();\r\n        return total ?? 0;\r\n    }\r\n\r\n    public async Task<LineaInvestigacion?> ObtenerPorIdAsync(int id)\r\n    {\r\n        using var conexion = _fabrica.Crear();\r\n        return await conexion.QueryFirstOrDefaultAsync<LineaInvestigacion>("sp_consultar_linea_investigacion", new { id }, commandType: CommandType.StoredProcedure);\r\n    }\r\n\r\n    public async Task<bool> ExisteAsync(int id)\r\n    {\r\n        using var conexion = _fabrica.Crear();\r\n        var filas = await conexion.QueryAsync("SELECT 1 FROM linea_investigacion WHERE id = @id", new { id });\r\n        return filas.Any();\r\n    }\r\n\r\n    public async Task<int> CrearAsync(LineaInvestigacion linea)\r\n    {\r\n        using var conexion = _fabrica.Crear();\r\n        var result = await conexion.QueryFirstOrDefaultAsync<LineaInvestigacion>("sp_crear_linea_investigacion", new { nombre = linea.Nombre }, commandType: CommandType.StoredProcedure);\r\n        return result != null ? 1 : 0;\r\n    }\r\n\r\n    public async Task<int> ReemplazarAsync(LineaInvestigacion linea)\r\n    {\r\n        using var conexion = _fabrica.Crear();\r\n        var result = await conexion.QueryFirstOrDefaultAsync<LineaInvestigacion>("sp_actualizar_linea_investigacion", new { id = linea.Id, nombre = linea.Nombre }, commandType: CommandType.StoredProcedure);\r\n        return result != null ? 1 : 0;\r\n    }\r\n\r\n    public async Task<int> ActualizarParcialAsync(LineaInvestigacion linea, IReadOnlyCollection<string> campos)\r\n    {\r\n        if (campos.Count == 0) return 0;\r\n        using var conexion = _fabrica.Crear();\r\n        var result = await conexion.QueryFirstOrDefaultAsync<LineaInvestigacion>("sp_actualizar_linea_investigacion", new { id = linea.Id, nombre = linea.Nombre }, commandType: CommandType.StoredProcedure);\r\n        return result != null ? 1 : 0;\r\n    }\r\n\r\n    public async Task<int> RetirarAsync(int id)\r\n    {\r\n        using var conexion = _fabrica.Crear();\r\n        var filas = await conexion.QueryAsync("sp_eliminar_linea_investigacion", new { id }, commandType: CommandType.StoredProcedure);\r\n        var f = filas.FirstOrDefault() as IDictionary<string, object>;\r\n        if (f != null && f.ContainsKey("filas"))\r\n        {\r\n            return Convert.ToInt32(f["filas"]);\r\n        }\r\n        return 0;\r\n    }\r\n}\r\n
+﻿using System.Data;
+using Dapper;
+using GestionProfesoral.Api.Modelos;
+
+namespace GestionProfesoral.Api.Repositorios;
+
+// Persistencia de `linea_investigacion` con DAPPER llamando a los
+// procedimientos almacenados sp_* (CommandType.StoredProcedure).
+public class LineaRepositorio : IRepositorioLinea
+{
+    private readonly SqlConnectionFactory _fabrica;
+
+    public LineaRepositorio(SqlConnectionFactory fabrica)
+    {
+        _fabrica = fabrica;
+    }
+
+    public async Task<List<LineaInvestigacion>> ObtenerTodosAsync(int limite)
+    {
+        using var conexion = _fabrica.Crear();
+        var grid = await conexion.QueryMultipleAsync(
+            "sp_listar_linea_investigacion",
+            new { limite },
+            commandType: CommandType.StoredProcedure);
+
+        // El SP devuelve dos resultados: el total global y la página.
+        _ = await grid.ReadFirstOrDefaultAsync<int?>();
+        var filas = await grid.ReadAsync<LineaInvestigacion>();
+        return filas.ToList();
+    }
+
+    public async Task<int> ContarActivosAsync()
+    {
+        using var conexion = _fabrica.Crear();
+        var grid = await conexion.QueryMultipleAsync(
+            "sp_listar_linea_investigacion",
+            new { limite = 1 },
+            commandType: CommandType.StoredProcedure);
+
+        return await grid.ReadFirstOrDefaultAsync<int?>() ?? 0;
+    }
+
+    public async Task<LineaInvestigacion?> ObtenerPorIdAsync(int id)
+    {
+        using var conexion = _fabrica.Crear();
+        return await conexion.QueryFirstOrDefaultAsync<LineaInvestigacion>(
+            "sp_consultar_linea_investigacion",
+            new { id },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<int> CrearAsync(LineaInvestigacion linea)
+    {
+        using var conexion = _fabrica.Crear();
+        var creada = await conexion.QueryFirstOrDefaultAsync<LineaInvestigacion>(
+            "sp_crear_linea_investigacion",
+            new
+            {
+                nombre = linea.Nombre,
+                descripcion = linea.Descripcion
+            },
+            commandType: CommandType.StoredProcedure);
+
+        // sp_crear_linea_investigacion devuelve la fila creada; su id lo asigna la base.
+        return creada?.Id ?? 0;
+    }
+
+    public async Task<int> ReemplazarAsync(LineaInvestigacion linea)
+    {
+        return await ActualizarAsync(linea);
+    }
+
+    public async Task<int> ActualizarParcialAsync(LineaInvestigacion linea, IReadOnlyCollection<string> campos)
+    {
+        // El servicio ya fusionó el objeto completo (existente + cambios).
+        if (campos.Count == 0) return 0;
+        return await ActualizarAsync(linea);
+    }
+
+    private async Task<int> ActualizarAsync(LineaInvestigacion linea)
+    {
+        using var conexion = _fabrica.Crear();
+        var actualizada = await conexion.QueryFirstOrDefaultAsync<LineaInvestigacion>(
+            "sp_actualizar_linea_investigacion",
+            new
+            {
+                id = linea.Id,
+                nombre = linea.Nombre,
+                descripcion = linea.Descripcion
+            },
+            commandType: CommandType.StoredProcedure);
+
+        // Sin fila = no existía o estaba retirada → 404 en el servicio.
+        return actualizada is null ? 0 : 1;
+    }
+
+    public async Task<int> RetirarAsync(int id)
+    {
+        using var conexion = _fabrica.Crear();
+        return await conexion.ExecuteScalarAsync<int>(
+            "sp_eliminar_linea_investigacion",
+            new { id },
+            commandType: CommandType.StoredProcedure);
+    }
+}
