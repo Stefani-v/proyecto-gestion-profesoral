@@ -7,12 +7,8 @@ import { pedirJson } from "./api";
 import type { DefinicionRecurso, Registro, RespuestaPagina } from "../modelos/recurso";
 
 // Total de activos y página con ?limite= (default del contrato §Paginación).
-// El listado vacío responde 204 sin cuerpo: lo traducimos a una página en 0.
-export async function listar(def: DefinicionRecurso, limite = 20) {
-  const pagina = await pedirJson<RespuestaPagina<Registro> | undefined>(
-    `/api/${def.ruta}?limite=${limite}`,
-  );
-  return pagina ?? { total: 0, limite, datos: [] };
+export function listar(def: DefinicionRecurso, limite = 20) {
+  return pedirJson<RespuestaPagina<Registro>>(`/api/${def.ruta}?limite=${limite}`);
 }
 
 export function obtenerLos20(def: DefinicionRecurso) {

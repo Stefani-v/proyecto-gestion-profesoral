@@ -1,84 +1,67 @@
-# docker-compose.yml — Módulo Gestión Profesoral, v1
-# Tres contenedores y un solo comando (Artículo 5 de la constitución):
-#   docker compose up -d --build
-#
-# Puertos reservados del módulo (Artículo 9):
-#   SQL Server 21463 · API 8036 · Frontend 8034
-# (dentro de cada contenedor corre su puerto nativo: 1433 / 8080 / 5173)
-
 services:
-
-  # ---------- 1) SQL Server ----------
-  mssql:
+  sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
-    # SQL Server no publica imagen para ARM: en Mac con chip M hay que forzar amd64
-    platform: linux/amd64
+    container_name: gestion-profesoral-sqlserver
     environment:
       ACCEPT_EULA: "Y"
-      MSSQL_PID: "Developer"
-      # La contraseña NUNCA está en este archivo: llega desde .env (§5)
-      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD}"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Falta MSSQL_SA_PASSWORD en .env}
+      MSSQL_PID: Developer
     ports:
-      - "21463:1433"          # afuera 21463 · adentro 1433 (nativo del motor)
+      - "21463:1433"          # 21463 en el host, 1433 dentro del contenedor
     volumes:
-      - mssql-data:/var/opt/mssql   # los datos sobreviven a un down sin -v
+      - ./db:/scripts         # init.sh y gestion_profesoral.sql
+      - datos-mssql:/var/opt/mssql
+    # Esta entrada reemplaza el CMD por defecto para que SQL Server
+    # arranque, espere a estar listo y entonces ejecute db/init.sh UNA vez
+    # (es idempotente, ver db/init.sh). Así `docker compose up --build`
+    # deja la base creada y sembrada (Artículo 5).
+    entrypoint: ["/bin/bash", "-c"]
+    command:
+      - |
+        /opt/mssql/bin/sqlservr &
+        for i in $$(seq 1 60); do
+          /opt/mssql-tools18/bin/sqlcmd -S 127.0.0.1 -U sa -P "$$MSSQL_SA_PASSWORD" -C -Q "SELECT 1" >/dev/null 2>&1 && break
+          sleep 1
+        done
+        echo "[compose] SQL Server listo, ejecutando db/init.sh..."
+        bash /scripts/init.sh
+        wait
     healthcheck:
-      # Probar que el puerto 1433 abra (basta para coordinar con db-init,
-      # que además reintenta dentro de su propio script)
-      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/1433'"]
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S 127.0.0.1 -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' -b"]
       interval: 5s
-      timeout: 3s
-      retries: 40
-      start_period: 25s      # SQL Server tarda ~20 s en el primer arranque
+      timeout: 5s
+      retries: 30
+      start_period: 20s
 
-  # ---------- 2) Carga de la base (una sola vez) ----------
-  db-init:
-    image: mcr.microsoft.com/mssql/server:2022-latest
-    platform: linux/amd64
-    depends_on:
-      mssql:
-        condition: service_healthy    # solo entra cuando mssql ya abre el puerto
-    environment:
-      MSSQL_SA_PASSWORD: "${MSSQL_SA_PASSWORD}"
-    volumes:
-      - ./db:/scripts:ro              # db/init.sh + db/gestion_profesoral.sql
-    # Termina y queda en "exited 0": la API espera a que COMPLETE bien.
-    entrypoint: ["/bin/bash", "/scripts/init.sh"]
-
-  # ---------- 3) La API (C# / ASP.NET Core) ----------
   api:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
-    depends_on:
-      db-init:
-        condition: service_completed_successfully   # la BD lista ANTES de la API
+    build: ./backend
+    container_name: gestion-profesoral-api
+    ports:
+      - "8036:8080"           # 8036 en el host, 8080 dentro del contenedor
     environment:
-      ASPNETCORE_URLS: "http://+:8080"   # dentro del contenedor; afuera mapea 8036
-      ASPNETCORE_ENVIRONMENT: "Development"
-      # Cadena de conexión armada con la variable de .env: el secreto (la
-      # contraseña) vive solo en .env, nunca en este archivo versionado (§5)
-      ConnectionStrings__GestionProfesoral: "Server=mssql,1433;Database=gestion_profesoral;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
-    ports:
-      - "8036:8080"           # afuera 8036 (Artículo 9) · adentro 8080
-    volumes:
-      # La API corre montada como volumen con `dotnet watch` (Artículo 5):
-      # guardar un .cs recompila y reinicia sola.
-      - ./backend/GestionProfesoral.Api:/app
-
-  # ---------- 4) El frontend (React + Vite) ----------
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
+      # "ConnectionStrings__Default" se lee como ConnectionStrings:Default
+      # en ASP.NET Core (Dapper la usa para abrir la conexión a la BD).
+      # $$ no se usa aquí: queremos el valor REAL desde .env.
+      ConnectionStrings__Default: "Server=sqlserver;Database=gestion_profesoral;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      ASPNETCORE_HTTP_PORTS: "8080"
     depends_on:
-      - api                    # la interfaz NO depende de la BD: solo habla con la API
-    ports:
-      - "8034:5173"            # afuera 8034 · adentro 5173 (puerto nativo de Vite)
+      sqlserver:
+        condition: service_healthy
     volumes:
-      - ./frontend:/app
-      # Los módulos quedan DENTRO del contenedor: el bind mount de /app los taparía
-      - /app/node_modules
+      - ./backend:/app       # API en modo desarrollo: guardar un .cs recompila solo
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: gestion-profesoral-frontend
+    ports:
+      - "8034:5173"           # 8034 en el host, Vite en 5173 dentro del contenedor
+    depends_on:
+      - api
+    volumes:
+      - ./frontend:/app       # frontend en modo desarrollo: Vite recarga en caliente
+      - /app/node_modules     # volumen anónimo: no pisa las dependencias del build
+    restart: unless-stopped
 
 volumes:
-  mssql-data:
+  datos-mssql:                # persiste la BD entre `down` y `up`; se borra con `down -v`

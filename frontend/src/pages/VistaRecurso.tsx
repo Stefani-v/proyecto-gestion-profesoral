@@ -6,9 +6,9 @@
 
 import { useState } from "react";
 import { crear, reemplazar, retirar } from "../services/recursos";
-import { useListado } from "../hooks/useListado";
-import { ListadoRecurso } from "../components/recursos/ListadoRecurso";
-import { FormularioRecurso } from "../components/recursos/FormularioRecurso";
+import { useListado } from "./useListado";
+import { ListadoRecurso } from "../components/recurso/ListadoRecurso";
+import { FormularioRecurso } from "../components/recurso/FormularioRecurso";
 import type { DefinicionRecurso, Registro } from "../modelos/recurso";
 
 type Modo = "lista" | "crear" | "editar";
