@@ -119,3 +119,68 @@ button {
   display: flex;
   gap: 0.5rem;
 }
+
+/* ---------- v2: estudios, apoyo y beca ---------- */
+
+.pestanas-secundarias {
+  margin-top: 0.25rem;
+}
+
+.pestanas-secundarias button {
+  font-size: 0.85rem;
+  padding: 0.4rem 0.7rem;
+}
+
+.detalle-cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.detalle-cabecera h2 {
+  font-size: 1.1rem;
+  margin: 0 0 0.25rem;
+}
+
+.detalle-cabecera p {
+  margin: 0;
+  color: #555;
+  font-size: 0.9rem;
+}
+
+.seccion-uno-a-uno {
+  background: #fff;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-top: 1rem;
+}
+
+.seccion-uno-a-uno h3 {
+  margin-top: 0;
+}
+
+.seccion-uno-a-uno .formulario {
+  border: none;
+  padding: 0;
+  margin-top: 0.5rem;
+  max-width: none;
+}
+
+.texto-vacio {
+  color: #666;
+  font-style: italic;
+}
+
+button.peligro {
+  background: #f8d7da;
+  border: 1px solid #d88;
+  border-radius: 4px;
+  cursor: pointer;
+  padding: 0.35rem 0.7rem;
+}
+
+.formulario label input[type="checkbox"] {
+  justify-self: start;
+}
