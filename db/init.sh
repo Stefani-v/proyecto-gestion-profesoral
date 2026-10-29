@@ -26,6 +26,9 @@ DB=gestion_profesoral
 # curso) y 218 filas de catálogo. Si el .sql cambia de escala, cambia aquí.
 TABLAS_ESPERADAS=19
 CATALOGO_ESPERADO=218
+SP_V1_ESPERADOS=25
+SP_TOTAL_ESPERADOS=80
+TRIGGER_ESPERADO=1
 
 # Sin contraseña no hay nada que hacer: fallar aquí, con mensaje claro, es
 # mejor que a mitad de una carga.
@@ -60,7 +63,7 @@ else
   $SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -b -Q "CREATE DATABASE $DB"
 fi
 
-# --- 3) Cargar el script SOLO si la base no está completa ---
+# --- 3) Cargar el esquema SOLO si la base no está completa ---
 # La pregunta no es "¿existe la base?" sino "¿está cargada?": si la base se
 # creó pero el .sql se cayó a mitad (tablas de más o de menos, o el
 # catálogo sin sembrar), aquí se vuelve a intentar. El .sql empieza con
@@ -68,31 +71,52 @@ fi
 HAY=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
   -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.tables")
 
+ESQUEMA_COMPLETO=0
 if [ "$HAY" -eq "$TABLAS_ESPERADAS" ]; then
   # Tablas completas: falta ver que el catálogo esté sembrado.
-  # (Solo consultamos area_conocimiento si las tablas existen: con -b, la
-  # consulta fallaría en una base recién creada y abortaría el script.)
   FILAS=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
     -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM area_conocimiento")
   if [ "$FILAS" -eq "$CATALOGO_ESPERADO" ]; then
-    echo "[init] Ya todo cargado ($HAY tablas, $FILAS áreas). No se hace nada."
-    exit 0
+    ESQUEMA_COMPLETO=1
+    echo "[init] Esquema completo ($HAY tablas, $FILAS áreas): no se recarga."
   fi
 fi
 
-echo "[init] Ejecutando gestion_profesoral.sql (19 tablas y el catálogo)..."
-$SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -b -d $DB -i /scripts/gestion_profesoral.sql
+if [ "$ESQUEMA_COMPLETO" -eq 0 ]; then
+  echo "[init] Ejecutando gestion_profesoral.sql (19 tablas y el catálogo)..."
+  $SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -b -d $DB -i /scripts/gestion_profesoral.sql
+fi
+
+# --- 3b) Procedimientos almacenados y disparadores ---
+# Se aplican SIEMPRE, después del esquema: son CREATE OR ALTER, así que
+# reejecutarlos no duplica nada y deja entrar los bloques nuevos del equipo.
+for archivo in /scripts/sp_*.sql; do
+  [ -e "$archivo" ] || continue
+  echo "[init] Ejecutando $(basename "$archivo")..."
+  $SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -b -d $DB -i "$archivo"
+done
 
 # --- 4) Verificación final: la semilla que exige el smoke test ---
 HAY_FINAL=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
   -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.tables")
 FILAS_FINAL=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
   -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM area_conocimiento")
+SP_FINAL=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
+  -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.procedures WHERE name LIKE 'sp[_]%'" 2>/dev/null || echo 0)
+TRG_FINAL=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
+  -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.triggers WHERE name = 'trg_estudios_realizados_total'" 2>/dev/null || echo 0)
 
-if [ "$HAY_FINAL" -ne "$TABLAS_ESPERADAS" ] || [ "$FILAS_FINAL" -ne "$CATALOGO_ESPERADO" ]; then
+if [ "$HAY_FINAL" -ne "$TABLAS_ESPERADAS" ] || [ "$FILAS_FINAL" -ne "$CATALOGO_ESPERADO" ] \
+   || [ "$SP_FINAL" -lt "$SP_V1_ESPERADOS" ] || [ "$TRG_FINAL" -lt "$TRIGGER_ESPERADO" ]; then
   echo "[init] ERROR: carga incompleta (tablas=$HAY_FINAL/$TABLAS_ESPERADAS," >&2
-  echo "[init]        áreas=$FILAS_FINAL/$CATALOGO_ESPERADO)." >&2
+  echo "[init]        áreas=$FILAS_FINAL/$CATALOGO_ESPERADO, SPs=$SP_FINAL/$SP_V1_ESPERADOS," >&2
+  echo "[init]        trigger=$TRG_FINAL/$TRIGGER_ESPERADO)." >&2
   exit 1
 fi
 
-echo "[init] Listo: $HAY_FINAL tablas y $FILAS_FINAL áreas. La v1 puede arrancar."
+if [ "$SP_FINAL" -lt "$SP_TOTAL_ESPERADOS" ]; then
+  echo "[init] Aviso: hay $SP_FINAL SPs; el contrato de la v2 espera $SP_TOTAL_ESPERADOS."
+  echo "[init]        Faltan los bloques sp_*.sql de las tablas aún no entregadas."
+fi
+
+echo "[init] Listo: $HAY_FINAL tablas, $FILAS_FINAL áreas, $SP_FINAL procedimientos, trigger=$TRG_FINAL."

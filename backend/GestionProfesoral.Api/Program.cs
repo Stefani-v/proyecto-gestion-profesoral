@@ -46,6 +46,7 @@ builder.Services.AddScoped<IServicioLinea, LineaServicio>();
 builder.Services.AddScoped<IRepositorioRed, RedRepositorio>();
 builder.Services.AddScoped<IServicioRed, RedServicio>();
 
+
 // Persona A — Docente, vinculaciones y intereses futuros (v2)
 builder.Services.AddScoped<IRepositorioDocente, DocenteRepositorio>();
 builder.Services.AddScoped<IServicioDocente, DocenteServicio>();
@@ -63,6 +64,24 @@ builder.Services.AddScoped<IRepositorioExperiencia, ExperienciaRepositorio>();
 builder.Services.AddScoped<IServicioExperiencia, ExperienciaServicio>();
 builder.Services.AddScoped<IRepositorioRedDocente, RedDocenteRepositorio>();
 builder.Services.AddScoped<IServicioRedDocente, RedDocenteServicio>();
+
+
+
+
+// `estudios_realizados`: maestro de apoyo_profesoral, beca y estudio_ac.
+builder.Services.AddScoped<IEstudioRealizadoRepositorio, EstudioRealizadoRepositorio>();
+builder.Services.AddScoped<IEstudioRealizadoServicio, EstudioRealizadoServicio>();
+
+// Uno a uno con estudios_realizados (clave: estudios).
+builder.Services.AddScoped<IApoyoProfesoralRepositorio, ApoyoProfesoralRepositorio>();
+builder.Services.AddScoped<IApoyoProfesoralServicio, ApoyoProfesoralServicio>();
+builder.Services.AddScoped<IBecaRepositorio, BecaRepositorio>();
+builder.Services.AddScoped<IBecaServicio, BecaServicio>();
+
+// Tabla puente sin atributos (solo GET/POST/DELETE).
+builder.Services.AddScoped<IEstudioAcRepositorio, EstudioAcRepositorio>();
+builder.Services.AddScoped<IEstudioAcServicio, EstudioAcServicio>();
+
 
 // ---------- CORS ----------
 // El frontend (React en el puerto 8034) llama a la API desde el navegador;
@@ -156,7 +175,7 @@ app.MapGet("/", () => Results.Json(new
 
 app.Run();
 
-// =====================================================================
+
 // Manejador DateOnly de Dapper — declarado DESPUÉS de app.Run() porque en
 // un archivo con sentencias de nivel superior los tipos van al final.
 //
@@ -165,7 +184,7 @@ app.Run();
 //              entiende el proveedor SQL como parámetro de tipo DATE).
 //   Parse    → lo que se LEE de la BD (la fila viene como DateTime y se
 //              convierte de vuelta a DateOnly antes de tocar el modelo).
-// =====================================================================
+
 public sealed class ManejadorFechaOnly : SqlMapper.TypeHandler<DateOnly>
 {
     // DateOnly no tiene hora: la conversión usa la medianoche, y con eso

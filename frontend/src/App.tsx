@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { recursos } from "./config/recursos";
 import { VistaRecurso } from "./pages/VistaRecurso";
+import { VistaEstudios } from "./pages/VistaEstudios";
 
-// Historia 10: cinco pestañas (una por tabla), cada una con su listado +
-// formulario + errores 422 junto al campo + aviso cuando la API cae.
+// Historia 10: las cinco pestañas de la v1, más la pestaña de los estudios
+// realizados (v2, tablas de Santiago) con su detalle de apoyo y beca.
 export function App() {
   const [activa, setActiva] = useState(0);
 
@@ -20,8 +21,19 @@ export function App() {
             {r.titulo}
           </button>
         ))}
+        <button
+          className={activa === recursos.length ? "activa" : ""}
+          onClick={() => setActiva(recursos.length)}
+        >
+          Estudios
+        </button>
       </nav>
-      <VistaRecurso def={recursos[activa]} />
+
+      {activa < recursos.length ? (
+        <VistaRecurso def={recursos[activa]} />
+      ) : (
+        <VistaEstudios />
+      )}
     </main>
   );
 }
