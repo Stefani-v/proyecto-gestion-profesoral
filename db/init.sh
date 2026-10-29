@@ -19,7 +19,7 @@
 set -e
 
 SQLCMD=/opt/mssql-tools18/bin/sqlcmd
-SERVER=mssql
+SERVER=sqlserver
 DB=gestion_profesoral
 
 # Contrato de carga de este script: 19 tablas (19 tablas del modelo del

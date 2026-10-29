@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 4_research.md — v1: Gestión Profesoral
 
 Decisiones numeradas, con su alternativa descartada y la razón. Nada de esto se re-discute sin volver a este documento primero.
@@ -157,3 +158,7 @@ exacto) y el propio `7_quickstart.md` crea `"7A01"` esperando `201`.
 **Decisión:** el `id` se valida como **hasta 6 caracteres** (el máximo que
 cabe en `VARCHAR(6)`), además de obligatorio. Un id largo (> 6) → `422`.
 Aplicado en `AreaServicio` (POST y PUT) al construir la Historia 5.
+=======
+# Registro de Decisiones
+- D1: Borrado logico mediante columna activo.
+>>>>>>> origin/rama-sofia

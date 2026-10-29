@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 5_data_model.md — v1: Gestión Profesoral
 
 Fuente: `modulo_gestion_profesoral.md` , `entrevista_gestion_profesoral.md`,
@@ -71,3 +72,8 @@ duplicados con mensaje amigable, límites de paginación) vive en la API.
 La razón: la constitución (Artículo 3) concentra las reglas de negocio en
 la capa de aplicación para que sean legibles y testeables desde C#, no
 escondidas en la base de datos.
+=======
+# Modelo de Datos � v1
+- TipoDocumento (id, codigo, nombre, activo)
+- NivelAcademico (id, nombre, activo)
+>>>>>>> origin/rama-sofia

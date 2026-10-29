@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # 7_quickstart.md — v1: Gestión Profesoral
 
 ## Requisitos
@@ -131,3 +132,7 @@ git checkout main && git pull
 git tag v1
 git push origin v1
 ```
+=======
+# Quickstart
+Smoke test con comandos curl.
+>>>>>>> origin/rama-sofia

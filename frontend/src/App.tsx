@@ -9,9 +9,9 @@ export function App() {
 
   return (
     <main>
-      <h1>GESTIÓN PROFESORAL</h1>
+      <h1>Gestión Profesoral — v1</h1>
       <nav className="pestanas">
-        {recursos.map((r, i) => (
+        {(recursos as any[]).map((r: any, i: number) => (
           <button
             key={r.ruta}
             className={i === activa ? "activa" : ""}

@@ -22,4 +22,9 @@ public class ValidacionExcepcion : Exception
         : this(new List<DetalleValidacion> { detalle })
     {
     }
+
+    public ValidacionExcepcion(string mensaje)
+        : this(new List<DetalleValidacion> { new DetalleValidacion("general", mensaje) })
+    {
+    }
 }
