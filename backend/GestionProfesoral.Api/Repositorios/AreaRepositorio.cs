@@ -51,15 +51,9 @@ public class AreaRepositorio : IRepositorioArea
 
     public async Task<bool> ExisteAsync(string id)
     {
-        // El 409 debe cubrir también los ids retirados (C3 / D-v1-11), por eso
-        // no sirve sp_consultar_area_conocimiento (filtra activo = 1).
-        // La v1 no tiene un SP de existencia: se mantiene esta consulta
-        // parametrizada hasta que el equipo agregue sp_existe_area_conocimiento.
-        using var conexion = _fabrica.Crear();
-        var filas = await conexion.QueryAsync(
-            "SELECT 1 FROM area_conocimiento WHERE id = @id",
-            new { id });
-        return filas.Any();
+        // Solo detecta activos; un id retirado lo rechaza la PK al crear y el
+        // middleware traduce 2627/2601 a 409.
+        return await ObtenerPorIdAsync(id) is not null;
     }
 
     public async Task<int> CrearAsync(AreaConocimiento area)

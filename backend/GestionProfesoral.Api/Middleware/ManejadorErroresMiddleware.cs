@@ -1,6 +1,7 @@
 using System.Text.Json;
 using GestionProfesoral.Api.Excepciones;
 using GestionProfesoral.Api.Modelos;
+using Microsoft.Data.SqlClient;
 
 namespace GestionProfesoral.Api.Middleware;
 
@@ -53,6 +54,20 @@ public class ManejadorErroresMiddleware
             // 400: la petición fue mal formada de otra forma (Artículo 9)
             await Responder(contexto, StatusCodes.Status400BadRequest,
                 new ErrorResponse { Error = "peticion_invalida", Mensaje = excepcion.Message });
+        }
+        catch (SqlException excepcion) when (excepcion.Number is 547 or 2627 or 2601 or 50000)
+        {
+            // Conflictos de integridad que la base detecta antes que el servicio:
+            // 547 = FK, 2627/2601 = clave duplicada, 50000 = THROW de negocio.
+            string mensaje = excepcion.Number switch
+            {
+                547 => "La operación viola una relación con otro registro.",
+                2627 or 2601 => "Ya existe un registro con ese identificador.",
+                _ => excepcion.Message.Split('\n')[0].Trim()
+            };
+
+            await Responder(contexto, StatusCodes.Status409Conflict,
+                new ErrorResponse { Error = "conflicto", Mensaje = mensaje });
         }
         catch (Exception excepcion)
         {

@@ -82,6 +82,9 @@ builder.Services.AddScoped<IBecaServicio, BecaServicio>();
 builder.Services.AddScoped<IEstudioAcRepositorio, EstudioAcRepositorio>();
 builder.Services.AddScoped<IEstudioAcServicio, EstudioAcServicio>();
 
+// Opciones para desplegables: reutiliza los listados existentes, sin SP nuevos.
+builder.Services.AddScoped<IOpcionesServicio, OpcionesServicio>();
+
 
 // ---------- CORS ----------
 // El frontend (React en el puerto 8034) llama a la API desde el navegador;
@@ -157,6 +160,9 @@ _ = app.Services.GetRequiredService<SqlConnectionFactory>();
 // Primera pieza de la tubería: cualquier excepción que suba desde un controlador
 // se traduce aquí a su código HTTP con el sobre de errores (Artículo 9).
 app.UseMiddleware<ManejadorErroresMiddleware>();
+
+// C12: rechaza `activo`/`totalEstudios` en cualquier body antes del binding.
+app.UseMiddleware<CamposSoloLecturaMiddleware>();
 
 // Swagger siempre disponible: es un proyecto de aula que se sustenta proyectándolo.
 app.UseSwagger();
