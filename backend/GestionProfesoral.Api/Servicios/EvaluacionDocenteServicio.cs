@@ -1,5 +1,6 @@
 using GestionProfesoral.Api.Excepciones;
 using GestionProfesoral.Api.Modelos;
+using GestionProfesoral.Api.Peticiones;
 using GestionProfesoral.Api.Repositorios;
 
 namespace GestionProfesoral.Api.Servicios
@@ -7,17 +8,98 @@ namespace GestionProfesoral.Api.Servicios
     public class EvaluacionDocenteServicio : IServicioEvaluacionDocente
     {
         private readonly IRepositorioEvaluacionDocente _repositorio;
+        private readonly IRepositorioDocente _docentes;
 
-        public EvaluacionDocenteServicio(IRepositorioEvaluacionDocente repositorio)
+        public EvaluacionDocenteServicio(
+            IRepositorioEvaluacionDocente repositorio,
+            IRepositorioDocente docentes)
         {
             _repositorio = repositorio;
+            _docentes = docentes;
         }
 
-        public async Task<object> ListarAsync(int? limite)
+        public async Task<PagedResult<EvaluacionDocente>> ListarAsync(string? limite)
         {
-            var lim = limite ?? 20;
+            int lim = AyudasValidacion.Limite(limite);
             var (total, datos) = await _repositorio.ListarAsync(lim);
-            return new { total, limite = lim, datos };
+            return new PagedResult<EvaluacionDocente>
+            {
+                Total = total,
+                Limite = lim,
+                Datos = datos.ToList()
+            };
+        }
+
+        public async Task<PagedResult<EvaluacionDocente>> ListarPorDocenteAsync(
+            int cedula, string? limite)
+        {
+            int lim = AyudasValidacion.Limite(limite);
+
+            if (!await _docentes.ExisteActivoAsync(cedula))
+            {
+                throw new NoEncontradoExcepcion("Docente no encontrado.");
+            }
+
+            var (total, datos) = await _repositorio.ListarPorDocenteAsync(cedula, lim);
+            return new PagedResult<EvaluacionDocente>
+            {
+                Total = total,
+                Limite = lim,
+                Datos = datos.ToList()
+            };
+        }
+
+        public async Task<List<EvaluacionDocente>> CrearLoteAsync(
+            int cedula, CrearEvaluacionesDocenteLotePeticion peticion)
+        {
+            var detalles = new List<DetalleValidacion>();
+
+            if (peticion.Filas is null || peticion.Filas.Count == 0)
+            {
+                detalles.Add(new DetalleValidacion("filas",
+                    "El campo filas debe traer al menos una evaluación."));
+                AyudasValidacion.LanzarSiHayDetalles(detalles);
+            }
+
+            var filas = peticion.Filas!;
+            var evaluaciones = new List<EvaluacionDocente>(filas.Count);
+
+            for (int i = 0; i < filas.Count; i++)
+            {
+                string prefijo = $"filas[{i}].";
+                CrearEvaluacionDocenteFilaPeticion fila = filas[i];
+
+                if (fila.Calificacion is null)
+                {
+                    detalles.Add(new DetalleValidacion(prefijo + "calificacion",
+                        "El campo calificacion es obligatorio."));
+                }
+                else if (fila.Calificacion < 0)
+                {
+                    detalles.Add(new DetalleValidacion(prefijo + "calificacion",
+                        "La calificación debe ser mayor o igual a 0."));
+                }
+
+                AyudasValidacion.ObligatorioTexto(detalles, prefijo + "semestre", fila.Semestre);
+
+                evaluaciones.Add(new EvaluacionDocente
+                {
+                    Calificacion = fila.Calificacion ?? 0,
+                    Semestre = fila.Semestre ?? string.Empty,
+                    Docente = cedula
+                });
+            }
+
+            AyudasValidacion.LanzarSiHayDetalles(detalles);
+
+            try
+            {
+                return await _repositorio.CrearLoteAsync(cedula, evaluaciones);
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547)
+            {
+                throw new ConflictoExcepcion("El docente no existe o está retirado.");
+            }
         }
 
         public async Task<EvaluacionDocente> ObtenerPorIdAsync(int id)
@@ -64,7 +146,7 @@ namespace GestionProfesoral.Api.Servicios
             var existente = await _repositorio.ObtenerPorIdAsync(id);
             if (existente == null) throw new NoEncontradoExcepcion("Evaluación docente no encontrada.");
 
-            var evaluacion = new EvaluacionDocente { Id = id };
+            var evaluacion = existente;
             var camposActualizar = new List<string>();
 
             foreach (var kv in campos)
@@ -85,7 +167,12 @@ namespace GestionProfesoral.Api.Servicios
 
             try
             {
-                await _repositorio.ActualizarParcialAsync(evaluacion, camposActualizar);
+                if (camposActualizar.Count == 0)
+            {
+                throw new ValidacionExcepcion("No se enviaron campos editables.");
+            }
+
+            await _repositorio.ActualizarParcialAsync(evaluacion, camposActualizar);
                 return await _repositorio.ObtenerPorIdAsync(id) ?? existente;
             }
             catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547)

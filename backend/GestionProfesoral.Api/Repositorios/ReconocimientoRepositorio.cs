@@ -1,8 +1,10 @@
-using Microsoft.Data.SqlClient;
+using System.Data;
+using Dapper;
 using GestionProfesoral.Api.Modelos;
 
 namespace GestionProfesoral.Api.Repositorios
 {
+    // Persistencia de `reconocimiento` solo con procedimientos almacenados.
     public class ReconocimientoRepositorio : IRepositorioReconocimiento
     {
         private readonly SqlConnectionFactory _fabrica;
@@ -15,131 +17,136 @@ namespace GestionProfesoral.Api.Repositorios
         public async Task<(int total, IEnumerable<Reconocimiento> datos)> ListarAsync(int limite)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
+            var grid = await conexion.QueryMultipleAsync(
+                "sp_listar_reconocimiento",
+                new { limite },
+                commandType: CommandType.StoredProcedure);
 
-            var totalCmd = new SqlCommand("SELECT COUNT(*) FROM reconocimiento WHERE activo = 1", conexion);
-            var total = (int)await totalCmd.ExecuteScalarAsync();
+            int total = await grid.ReadFirstOrDefaultAsync<int?>() ?? 0;
+            var datos = await grid.ReadAsync<Reconocimiento>();
+            return (total, datos.ToList());
+        }
 
-            var cmd = new SqlCommand(@"SELECT id, tipo, fecha, institucion, nombre, ambito, docente, activo
-                                        FROM reconocimiento 
-                                        WHERE activo = 1 
-                                        ORDER BY id
-                                        OFFSET 0 ROWS FETCH NEXT @limite ROWS ONLY", conexion);
-            cmd.Parameters.AddWithValue("@limite", limite);
+        public async Task<(int total, IEnumerable<Reconocimiento> datos)> ListarPorDocenteAsync(
+            int docente, int limite)
+        {
+            using var conexion = _fabrica.Crear();
+            var grid = await conexion.QueryMultipleAsync(
+                "sp_listar_reconocimiento",
+                new { limite, docente },
+                commandType: CommandType.StoredProcedure);
 
-            var lista = new List<Reconocimiento>();
-            using var lector = await cmd.ExecuteReaderAsync();
-            while (await lector.ReadAsync())
-            {
-                lista.Add(Mapear(lector));
-            }
-            return (total, lista);
+            int total = await grid.ReadFirstOrDefaultAsync<int?>() ?? 0;
+            var datos = await grid.ReadAsync<Reconocimiento>();
+            return (total, datos.ToList());
         }
 
         public async Task<Reconocimiento?> ObtenerPorIdAsync(int id)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
-
-            var cmd = new SqlCommand(@"SELECT id, tipo, fecha, institucion, nombre, ambito, docente, activo
-                                        FROM reconocimiento 
-                                        WHERE id = @id AND activo = 1", conexion);
-            cmd.Parameters.AddWithValue("@id", id);
-
-            using var lector = await cmd.ExecuteReaderAsync();
-            if (await lector.ReadAsync())
-            {
-                return Mapear(lector);
-            }
-            return null;
+            return await conexion.QueryFirstOrDefaultAsync<Reconocimiento>(
+                "sp_consultar_reconocimiento",
+                new { id },
+                commandType: CommandType.StoredProcedure);
         }
 
         public async Task<int> CrearAsync(Reconocimiento reconocimiento)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
+            var creado = await conexion.QueryFirstOrDefaultAsync<Reconocimiento>(
+                "sp_crear_reconocimiento",
+                new
+                {
+                    tipo = reconocimiento.Tipo,
+                    fecha = DateTime.Parse(reconocimiento.Fecha),
+                    institucion = reconocimiento.Institucion,
+                    nombre = reconocimiento.Nombre,
+                    ambito = reconocimiento.Ambito,
+                    docente = reconocimiento.Docente
+                },
+                commandType: CommandType.StoredProcedure);
 
-            var cmd = new SqlCommand(@"INSERT INTO reconocimiento (tipo, fecha, institucion, nombre, ambito, docente, activo)
-                                      OUTPUT INSERTED.id
-                                      VALUES (@tipo, @fecha, @institucion, @nombre, @ambito, @docente, 1)", conexion);
-            cmd.Parameters.AddWithValue("@tipo", reconocimiento.Tipo);
-            cmd.Parameters.AddWithValue("@fecha", DateTime.Parse(reconocimiento.Fecha));
-            cmd.Parameters.AddWithValue("@institucion", reconocimiento.Institucion);
-            cmd.Parameters.AddWithValue("@nombre", reconocimiento.Nombre);
-            cmd.Parameters.AddWithValue("@ambito", reconocimiento.Ambito);
-            cmd.Parameters.AddWithValue("@docente", reconocimiento.Docente);
-            return (int)await cmd.ExecuteScalarAsync();
+            return creado?.Id ?? 0;
+        }
+
+        public async Task<List<Reconocimiento>> CrearLoteAsync(
+            int docente, IReadOnlyList<Reconocimiento> filas)
+        {
+            using var conexion = _fabrica.Crear();
+            await conexion.OpenAsync();
+            using var transaccion = conexion.BeginTransaction();
+
+            try
+            {
+                var creados = new List<Reconocimiento>(filas.Count);
+
+                foreach (Reconocimiento reconocimiento in filas)
+                {
+                    reconocimiento.Docente = docente;
+
+                    var fila = await conexion.QueryFirstOrDefaultAsync<Reconocimiento>(
+                        "sp_crear_reconocimiento",
+                        new
+                        {
+                            tipo = reconocimiento.Tipo,
+                            fecha = DateTime.Parse(reconocimiento.Fecha),
+                            institucion = reconocimiento.Institucion,
+                            nombre = reconocimiento.Nombre,
+                            ambito = reconocimiento.Ambito,
+                            docente = reconocimiento.Docente
+                        },
+                        transaccion,
+                        commandType: CommandType.StoredProcedure);
+
+                    if (fila is not null)
+                    {
+                        creados.Add(fila);
+                    }
+                }
+
+                transaccion.Commit();
+                return creados;
+            }
+            catch
+            {
+                transaccion.Rollback();
+                throw;
+            }
         }
 
         public async Task<int> ReemplazarAsync(Reconocimiento reconocimiento)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
+            var actualizado = await conexion.QueryFirstOrDefaultAsync<Reconocimiento>(
+                "sp_actualizar_reconocimiento",
+                new
+                {
+                    id = reconocimiento.Id,
+                    tipo = reconocimiento.Tipo,
+                    fecha = DateTime.Parse(reconocimiento.Fecha),
+                    institucion = reconocimiento.Institucion,
+                    nombre = reconocimiento.Nombre,
+                    ambito = reconocimiento.Ambito,
+                    docente = reconocimiento.Docente
+                },
+                commandType: CommandType.StoredProcedure);
 
-            var cmd = new SqlCommand(@"UPDATE reconocimiento SET tipo=@tipo, fecha=@fecha, institucion=@institucion, 
-                                                                nombre=@nombre, ambito=@ambito, docente=@docente
-                                      WHERE id=@id AND activo=1", conexion);
-            cmd.Parameters.AddWithValue("@id", reconocimiento.Id);
-            cmd.Parameters.AddWithValue("@tipo", reconocimiento.Tipo);
-            cmd.Parameters.AddWithValue("@fecha", DateTime.Parse(reconocimiento.Fecha));
-            cmd.Parameters.AddWithValue("@institucion", reconocimiento.Institucion);
-            cmd.Parameters.AddWithValue("@nombre", reconocimiento.Nombre);
-            cmd.Parameters.AddWithValue("@ambito", reconocimiento.Ambito);
-            cmd.Parameters.AddWithValue("@docente", reconocimiento.Docente);
-            return await cmd.ExecuteNonQueryAsync();
+            return actualizado is null ? 0 : 1;
         }
 
         public async Task<int> ActualizarParcialAsync(Reconocimiento reconocimiento, IReadOnlyCollection<string> campos)
         {
-            using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
-
-            var sets = new List<string>();
-            var cmd = new SqlCommand();
-            cmd.Connection = conexion;
-
-            foreach (var campo in campos)
-            {
-                switch (campo.ToLower())
-                {
-                    case "tipo": sets.Add("tipo=@tipo"); cmd.Parameters.AddWithValue("@tipo", reconocimiento.Tipo); break;
-                    case "fecha": sets.Add("fecha=@fecha"); cmd.Parameters.AddWithValue("@fecha", DateTime.Parse(reconocimiento.Fecha)); break;
-                    case "institucion": sets.Add("institucion=@institucion"); cmd.Parameters.AddWithValue("@institucion", reconocimiento.Institucion); break;
-                    case "nombre": sets.Add("nombre=@nombre"); cmd.Parameters.AddWithValue("@nombre", reconocimiento.Nombre); break;
-                    case "ambito": sets.Add("ambito=@ambito"); cmd.Parameters.AddWithValue("@ambito", reconocimiento.Ambito); break;
-                    case "docente": sets.Add("docente=@docente"); cmd.Parameters.AddWithValue("@docente", reconocimiento.Docente); break;
-                }
-            }
-
-            if (sets.Count == 0) return 0;
-            cmd.CommandText = $"UPDATE reconocimiento SET {string.Join(", ", sets)} WHERE id=@id AND activo=1";
-            cmd.Parameters.AddWithValue("@id", reconocimiento.Id);
-            return await cmd.ExecuteNonQueryAsync();
+            if (campos.Count == 0) return 0;
+            return await ReemplazarAsync(reconocimiento);
         }
 
         public async Task<int> RetirarAsync(int id)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
-
-            var cmd = new SqlCommand("UPDATE reconocimiento SET activo = 0 WHERE id = @id AND activo = 1", conexion);
-            cmd.Parameters.AddWithValue("@id", id);
-            return await cmd.ExecuteNonQueryAsync();
-        }
-
-        private Reconocimiento Mapear(SqlDataReader lector)
-        {
-            return new Reconocimiento
-            {
-                Id = lector.GetInt32(0),
-                Tipo = lector.GetString(1),
-                Fecha = lector.GetDateTime(2).ToString("yyyy-MM-dd"),
-                Institucion = lector.GetString(3),
-                Nombre = lector.GetString(4),
-                Ambito = lector.GetString(5),
-                Docente = lector.GetInt32(6),
-                Activo = lector.GetBoolean(7)
-            };
+            return await conexion.ExecuteScalarAsync<int>(
+                "sp_eliminar_reconocimiento",
+                new { id },
+                commandType: CommandType.StoredProcedure);
         }
     }
 }

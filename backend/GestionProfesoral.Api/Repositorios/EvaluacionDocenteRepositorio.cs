@@ -1,8 +1,10 @@
-using Microsoft.Data.SqlClient;
+using System.Data;
+using Dapper;
 using GestionProfesoral.Api.Modelos;
 
 namespace GestionProfesoral.Api.Repositorios
 {
+    // Persistencia de `evaluacion_docente` solo con procedimientos.
     public class EvaluacionDocenteRepositorio : IRepositorioEvaluacionDocente
     {
         private readonly SqlConnectionFactory _fabrica;
@@ -15,117 +17,131 @@ namespace GestionProfesoral.Api.Repositorios
         public async Task<(int total, IEnumerable<EvaluacionDocente> datos)> ListarAsync(int limite)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
+            var grid = await conexion.QueryMultipleAsync(
+                "sp_listar_evaluacion_docente",
+                new { limite },
+                commandType: CommandType.StoredProcedure);
 
-            var totalCmd = new SqlCommand("SELECT COUNT(*) FROM evaluacion_docente WHERE activo = 1", conexion);
-            var total = (int)await totalCmd.ExecuteScalarAsync();
+            int total = await grid.ReadFirstOrDefaultAsync<int?>() ?? 0;
+            var datos = await grid.ReadAsync<EvaluacionDocente>();
+            return (total, datos.ToList());
+        }
 
-            var cmd = new SqlCommand(@"SELECT id, calificacion, semestre, docente, activo
-                                        FROM evaluacion_docente 
-                                        WHERE activo = 1 
-                                        ORDER BY id
-                                        OFFSET 0 ROWS FETCH NEXT @limite ROWS ONLY", conexion);
-            cmd.Parameters.AddWithValue("@limite", limite);
+        public async Task<(int total, IEnumerable<EvaluacionDocente> datos)> ListarPorDocenteAsync(
+            int docente, int limite)
+        {
+            using var conexion = _fabrica.Crear();
+            var grid = await conexion.QueryMultipleAsync(
+                "sp_listar_evaluacion_docente",
+                new { limite, docente },
+                commandType: CommandType.StoredProcedure);
 
-            var lista = new List<EvaluacionDocente>();
-            using var lector = await cmd.ExecuteReaderAsync();
-            while (await lector.ReadAsync())
-            {
-                lista.Add(Mapear(lector));
-            }
-            return (total, lista);
+            int total = await grid.ReadFirstOrDefaultAsync<int?>() ?? 0;
+            var datos = await grid.ReadAsync<EvaluacionDocente>();
+            return (total, datos.ToList());
         }
 
         public async Task<EvaluacionDocente?> ObtenerPorIdAsync(int id)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
-
-            var cmd = new SqlCommand(@"SELECT id, calificacion, semestre, docente, activo
-                                        FROM evaluacion_docente 
-                                        WHERE id = @id AND activo = 1", conexion);
-            cmd.Parameters.AddWithValue("@id", id);
-
-            using var lector = await cmd.ExecuteReaderAsync();
-            if (await lector.ReadAsync())
-            {
-                return Mapear(lector);
-            }
-            return null;
+            return await conexion.QueryFirstOrDefaultAsync<EvaluacionDocente>(
+                "sp_consultar_evaluacion_docente",
+                new { id },
+                commandType: CommandType.StoredProcedure);
         }
 
         public async Task<int> CrearAsync(EvaluacionDocente evaluacion)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
+            var creada = await conexion.QueryFirstOrDefaultAsync<EvaluacionDocente>(
+                "sp_crear_evaluacion_docente",
+                new
+                {
+                    calificacion = evaluacion.Calificacion,
+                    semestre = evaluacion.Semestre,
+                    docente = evaluacion.Docente
+                },
+                commandType: CommandType.StoredProcedure);
 
-            var cmd = new SqlCommand(@"INSERT INTO evaluacion_docente (calificacion, semestre, docente, activo)
-                                      OUTPUT INSERTED.id
-                                      VALUES (@calificacion, @semestre, @docente, 1)", conexion);
-            cmd.Parameters.AddWithValue("@calificacion", evaluacion.Calificacion);
-            cmd.Parameters.AddWithValue("@semestre", evaluacion.Semestre);
-            cmd.Parameters.AddWithValue("@docente", evaluacion.Docente);
-            return (int)await cmd.ExecuteScalarAsync();
+            return creada?.Id ?? 0;
+        }
+
+        public async Task<List<EvaluacionDocente>> CrearLoteAsync(
+            int docente, IReadOnlyList<EvaluacionDocente> filas)
+        {
+            using var conexion = _fabrica.Crear();
+            await conexion.OpenAsync();
+            using var transaccion = conexion.BeginTransaction();
+
+            try
+            {
+                var creadas = new List<EvaluacionDocente>(filas.Count);
+
+                foreach (EvaluacionDocente evaluacion in filas)
+                {
+                    evaluacion.Docente = docente;
+
+                    var fila = await conexion.QueryFirstOrDefaultAsync<EvaluacionDocente>(
+                        "sp_crear_evaluacion_docente",
+                        new
+                        {
+                            calificacion = evaluacion.Calificacion,
+                            semestre = evaluacion.Semestre,
+                            docente = evaluacion.Docente
+                        },
+                        transaccion,
+                        commandType: CommandType.StoredProcedure);
+
+                    if (fila is not null)
+                    {
+                        creadas.Add(fila);
+                    }
+                }
+
+                transaccion.Commit();
+                return creadas;
+            }
+            catch
+            {
+                transaccion.Rollback();
+                throw;
+            }
         }
 
         public async Task<int> ReemplazarAsync(EvaluacionDocente evaluacion)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
+            var actualizada = await conexion.QueryFirstOrDefaultAsync<EvaluacionDocente>(
+                "sp_actualizar_evaluacion_docente",
+                Parametros(evaluacion, evaluacion.Id),
+                commandType: CommandType.StoredProcedure);
 
-            var cmd = new SqlCommand(@"UPDATE evaluacion_docente SET calificacion=@calificacion, semestre=@semestre, docente=@docente
-                                      WHERE id=@id AND activo=1", conexion);
-            cmd.Parameters.AddWithValue("@id", evaluacion.Id);
-            cmd.Parameters.AddWithValue("@calificacion", evaluacion.Calificacion);
-            cmd.Parameters.AddWithValue("@semestre", evaluacion.Semestre);
-            cmd.Parameters.AddWithValue("@docente", evaluacion.Docente);
-            return await cmd.ExecuteNonQueryAsync();
+            return actualizada is null ? 0 : 1;
         }
 
         public async Task<int> ActualizarParcialAsync(EvaluacionDocente evaluacion, IReadOnlyCollection<string> campos)
         {
-            using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
-
-            var sets = new List<string>();
-            var cmd = new SqlCommand();
-            cmd.Connection = conexion;
-
-            foreach (var campo in campos)
-            {
-                switch (campo.ToLower())
-                {
-                    case "calificacion": sets.Add("calificacion=@calificacion"); cmd.Parameters.AddWithValue("@calificacion", evaluacion.Calificacion); break;
-                    case "semestre": sets.Add("semestre=@semestre"); cmd.Parameters.AddWithValue("@semestre", evaluacion.Semestre); break;
-                    case "docente": sets.Add("docente=@docente"); cmd.Parameters.AddWithValue("@docente", evaluacion.Docente); break;
-                }
-            }
-
-            if (sets.Count == 0) return 0;
-            cmd.CommandText = $"UPDATE evaluacion_docente SET {string.Join(", ", sets)} WHERE id=@id AND activo=1";
-            cmd.Parameters.AddWithValue("@id", evaluacion.Id);
-            return await cmd.ExecuteNonQueryAsync();
+            if (campos.Count == 0) return 0;
+            return await ReemplazarAsync(evaluacion);
         }
 
         public async Task<int> RetirarAsync(int id)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
-
-            var cmd = new SqlCommand("UPDATE evaluacion_docente SET activo = 0 WHERE id = @id AND activo = 1", conexion);
-            cmd.Parameters.AddWithValue("@id", id);
-            return await cmd.ExecuteNonQueryAsync();
+            return await conexion.ExecuteScalarAsync<int>(
+                "sp_eliminar_evaluacion_docente",
+                new { id },
+                commandType: CommandType.StoredProcedure);
         }
 
-        private EvaluacionDocente Mapear(SqlDataReader lector)
+        private static object Parametros(EvaluacionDocente evaluacion, int? id = null)
         {
-            return new EvaluacionDocente
+            return new
             {
-                Id = lector.GetInt32(0),
-                Calificacion = lector.GetFloat(1),
-                Semestre = lector.GetString(2),
-                Docente = lector.GetInt32(3),
-                Activo = lector.GetBoolean(4)
+                id,
+                calificacion = evaluacion.Calificacion,
+                semestre = evaluacion.Semestre,
+                docente = evaluacion.Docente
             };
         }
     }

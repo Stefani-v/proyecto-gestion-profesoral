@@ -20,17 +20,20 @@ public class EstudioRealizadoServicio : IEstudioRealizadoServicio
     private readonly IApoyoProfesoralRepositorio _apoyoRepositorio;
     private readonly IBecaRepositorio _becaRepositorio;
     private readonly IEstudioAcRepositorio _estudioAcRepositorio;
+    private readonly IRepositorioDocente _docentes;
 
     public EstudioRealizadoServicio(
         IEstudioRealizadoRepositorio repositorio,
         IApoyoProfesoralRepositorio apoyoRepositorio,
         IBecaRepositorio becaRepositorio,
-        IEstudioAcRepositorio estudioAcRepositorio)
+        IEstudioAcRepositorio estudioAcRepositorio,
+        IRepositorioDocente docentes)
     {
         _repositorio = repositorio;
         _apoyoRepositorio = apoyoRepositorio;
         _becaRepositorio = becaRepositorio;
         _estudioAcRepositorio = estudioAcRepositorio;
+        _docentes = docentes;
     }
 
     // ------------------------------------------------------------------
@@ -54,6 +57,12 @@ public class EstudioRealizadoServicio : IEstudioRealizadoServicio
         int cedula, string? limite)
     {
         int limiteValidado = AyudasValidacion.Limite(limite);
+
+        if (!await _docentes.ExisteActivoAsync(cedula))
+        {
+            throw new NoEncontradoExcepcion("Docente no encontrado.");
+        }
+
         int total = await _repositorio.ContarActivosAsync(cedula);
         List<EstudioRealizado> datos = await _repositorio.ObtenerTodosAsync(limiteValidado, cedula);
 

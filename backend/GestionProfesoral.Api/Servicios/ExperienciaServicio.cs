@@ -1,5 +1,6 @@
 using GestionProfesoral.Api.Excepciones;
 using GestionProfesoral.Api.Modelos;
+using GestionProfesoral.Api.Peticiones;
 using GestionProfesoral.Api.Repositorios;
 
 namespace GestionProfesoral.Api.Servicios
@@ -7,17 +8,100 @@ namespace GestionProfesoral.Api.Servicios
     public class ExperienciaServicio : IServicioExperiencia
     {
         private readonly IRepositorioExperiencia _repositorio;
+        private readonly IRepositorioDocente _docentes;
 
-        public ExperienciaServicio(IRepositorioExperiencia repositorio)
+        public ExperienciaServicio(
+            IRepositorioExperiencia repositorio,
+            IRepositorioDocente docentes)
         {
             _repositorio = repositorio;
+            _docentes = docentes;
         }
 
-        public async Task<object> ListarAsync(int? limite)
+        public async Task<PagedResult<Experiencia>> ListarAsync(string? limite)
         {
-            var lim = limite ?? 20;
+            int lim = AyudasValidacion.Limite(limite);
             var (total, datos) = await _repositorio.ListarAsync(lim);
-            return new { total, limite = lim, datos };
+            return new PagedResult<Experiencia>
+            {
+                Total = total,
+                Limite = lim,
+                Datos = datos.ToList()
+            };
+        }
+
+        public async Task<PagedResult<Experiencia>> ListarPorDocenteAsync(
+            int cedula, string? limite)
+        {
+            int lim = AyudasValidacion.Limite(limite);
+
+            if (!await _docentes.ExisteActivoAsync(cedula))
+            {
+                throw new NoEncontradoExcepcion("Docente no encontrado.");
+            }
+
+            var (total, datos) = await _repositorio.ListarPorDocenteAsync(cedula, lim);
+            return new PagedResult<Experiencia>
+            {
+                Total = total,
+                Limite = lim,
+                Datos = datos.ToList()
+            };
+        }
+
+        public async Task<List<Experiencia>> CrearLoteAsync(
+            int cedula, CrearExperienciasLotePeticion peticion)
+        {
+            var detalles = new List<DetalleValidacion>();
+
+            if (peticion.Filas is null || peticion.Filas.Count == 0)
+            {
+                detalles.Add(new DetalleValidacion("filas",
+                    "El campo filas debe traer al menos una experiencia."));
+                AyudasValidacion.LanzarSiHayDetalles(detalles);
+            }
+
+            var filas = peticion.Filas!;
+            var experiencias = new List<Experiencia>(filas.Count);
+
+            for (int i = 0; i < filas.Count; i++)
+            {
+                string prefijo = $"filas[{i}].";
+                CrearExperienciaFilaPeticion fila = filas[i];
+
+                AyudasValidacion.ObligatorioTexto(detalles, prefijo + "nombreCargo", fila.NombreCargo);
+                AyudasValidacion.ObligatorioTexto(detalles, prefijo + "institucion", fila.Institucion);
+                AyudasValidacion.ObligatorioTexto(detalles, prefijo + "tipo", fila.Tipo);
+                AyudasValidacion.ObligatorioTexto(detalles, prefijo + "fechaInicio", fila.FechaInicio);
+
+                DateOnly? inicio = AyudasValidacion.Fecha(detalles, prefijo + "fechaInicio",
+                    fila.FechaInicio, "La fecha de inicio debe tener formato YYYY-MM-DD.");
+                DateOnly? fin = AyudasValidacion.Fecha(detalles, prefijo + "fechaFin",
+                    fila.FechaFin, "La fecha de fin debe tener formato YYYY-MM-DD.");
+
+                AyudasValidacion.FechaFinNoAnterior(detalles, prefijo + "fechaFin", inicio, fin);
+
+                experiencias.Add(new Experiencia
+                {
+                    NombreCargo = fila.NombreCargo ?? string.Empty,
+                    Institucion = fila.Institucion ?? string.Empty,
+                    Tipo = fila.Tipo ?? string.Empty,
+                    FechaInicio = fila.FechaInicio ?? string.Empty,
+                    FechaFin = fila.FechaFin,
+                    Docente = cedula
+                });
+            }
+
+            AyudasValidacion.LanzarSiHayDetalles(detalles);
+
+            try
+            {
+                return await _repositorio.CrearLoteAsync(cedula, experiencias);
+            }
+            catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547)
+            {
+                throw new ConflictoExcepcion("El docente no existe o está retirado.");
+            }
         }
 
         public async Task<Experiencia> ObtenerPorIdAsync(int id)
@@ -64,7 +148,7 @@ namespace GestionProfesoral.Api.Servicios
             var existente = await _repositorio.ObtenerPorIdAsync(id);
             if (existente == null) throw new NoEncontradoExcepcion("Experiencia no encontrada.");
 
-            var experiencia = new Experiencia { Id = id };
+            var experiencia = existente;
             var camposActualizar = new List<string>();
 
             foreach (var kv in campos)
@@ -83,7 +167,12 @@ namespace GestionProfesoral.Api.Servicios
 
             try
             {
-                await _repositorio.ActualizarParcialAsync(experiencia, camposActualizar);
+                if (camposActualizar.Count == 0)
+            {
+                throw new ValidacionExcepcion("No se enviaron campos editables.");
+            }
+
+            await _repositorio.ActualizarParcialAsync(experiencia, camposActualizar);
                 return await _repositorio.ObtenerPorIdAsync(id) ?? existente;
             }
             catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547)

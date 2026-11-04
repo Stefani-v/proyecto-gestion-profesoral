@@ -1,10 +1,13 @@
 using GestionProfesoral.Api.Modelos;
+using GestionProfesoral.Api.Peticiones;
 
 namespace GestionProfesoral.Api.Servicios
 {
     public interface IServicioExperiencia
     {
-        Task<object> ListarAsync(int? limite);
+        Task<PagedResult<Experiencia>> ListarAsync(string? limite);
+        Task<PagedResult<Experiencia>> ListarPorDocenteAsync(int cedula, string? limite);
+        Task<List<Experiencia>> CrearLoteAsync(int cedula, CrearExperienciasLotePeticion peticion);
         Task<Experiencia> ObtenerPorIdAsync(int id);
         Task<Experiencia> CrearAsync(Experiencia experiencia);
         Task<Experiencia> ReemplazarAsync(int id, Experiencia experiencia);

@@ -8,24 +8,72 @@ namespace GestionProfesoral.Api.Servicios
     public class DocenteServicio : IServicioDocente
     {
         private readonly IRepositorioDocente _repositorio;
+        private readonly IEstudioRealizadoServicio _estudios;
+        private readonly IRepositorioEvaluacionDocente _evaluaciones;
+        private readonly IRepositorioExperiencia _experiencias;
+        private readonly IRepositorioReconocimiento _reconocimientos;
 
-        public DocenteServicio(IRepositorioDocente repositorio)
+        public DocenteServicio(
+            IRepositorioDocente repositorio,
+            IEstudioRealizadoServicio estudios,
+            IRepositorioEvaluacionDocente evaluaciones,
+            IRepositorioExperiencia experiencias,
+            IRepositorioReconocimiento reconocimientos)
         {
             _repositorio = repositorio;
+            _estudios = estudios;
+            _evaluaciones = evaluaciones;
+            _experiencias = experiencias;
+            _reconocimientos = reconocimientos;
         }
 
-        public async Task<object> ListarAsync(int? limite)
+        public async Task<PagedResult<Docente>> ListarAsync(string? limite)
         {
-            var lim = limite ?? 20;
+            int lim = AyudasValidacion.Limite(limite);
             var (total, datos) = await _repositorio.ListarAsync(lim);
-            return new { total, limite = lim, datos };
+            return new PagedResult<Docente>
+            {
+                Total = total,
+                Limite = lim,
+                Datos = datos.ToList()
+            };
         }
 
-        public async Task<Docente> ObtenerPorCedulaAsync(int cedula)
+        public async Task<DocenteDetalle> ObtenerPorCedulaAsync(int cedula)
         {
             var docente = await _repositorio.ObtenerPorCedulaAsync(cedula);
             if (docente == null) throw new NoEncontradoExcepcion("Docente no encontrado.");
-            return docente;
+
+            var estudios = await _estudios.ListarPorDocenteAsync(cedula, "100");
+            var evaluaciones = await _evaluaciones.ListarPorDocenteAsync(cedula, int.MaxValue);
+            var experiencias = await _experiencias.ListarPorDocenteAsync(cedula, int.MaxValue);
+            var reconocimientos = await _reconocimientos.ListarPorDocenteAsync(cedula, int.MaxValue);
+
+            return new DocenteDetalle
+            {
+                Cedula = docente.Cedula,
+                Nombres = docente.Nombres,
+                Apellidos = docente.Apellidos,
+                Genero = docente.Genero,
+                Cargo = docente.Cargo,
+                FechaNacimiento = docente.FechaNacimiento,
+                Correo = docente.Correo,
+                Telefono = docente.Telefono,
+                UrlCvlac = docente.UrlCvlac,
+                FechaActualizacion = docente.FechaActualizacion,
+                Escalafon = docente.Escalafon,
+                Perfil = docente.Perfil,
+                CatMinciencia = docente.CatMinciencia,
+                ConvMinciencia = docente.ConvMinciencia,
+                Nacionalidad = docente.Nacionalidad,
+                LineaInvestigacionPrincipal = docente.LineaInvestigacionPrincipal,
+                TotalEstudios = docente.TotalEstudios,
+                Activo = docente.Activo,
+                EstudiosRealizados = estudios.Datos,
+                EvaluacionesDocente = evaluaciones.datos.ToList(),
+                Experiencias = experiencias.datos.ToList(),
+                Reconocimientos = reconocimientos.datos.ToList()
+            };
         }
 
         public async Task<Docente> CrearAsync(Docente docente)
@@ -72,7 +120,7 @@ namespace GestionProfesoral.Api.Servicios
             var existente = await _repositorio.ObtenerPorCedulaAsync(cedula);
             if (existente == null) throw new NoEncontradoExcepcion("Docente no encontrado.");
 
-            var docente = new Docente { Cedula = cedula };
+            var docente = existente;
             var camposActualizar = new List<string>();
 
             foreach (var kv in campos)
@@ -103,6 +151,11 @@ namespace GestionProfesoral.Api.Servicios
                 }
             }
 
+            if (camposActualizar.Count == 0)
+            {
+                throw new ValidacionExcepcion("No se enviaron campos editables.");
+            }
+
             await _repositorio.ActualizarParcialAsync(docente, camposActualizar);
             return await _repositorio.ObtenerPorCedulaAsync(cedula) ?? existente;
         }
@@ -111,10 +164,7 @@ namespace GestionProfesoral.Api.Servicios
         {
             var existente = await _repositorio.ObtenerPorCedulaAsync(cedula);
             if (existente == null) throw new NoEncontradoExcepcion("Docente no encontrado.");
-            if (await _repositorio.TieneAsociadosActivosAsync(cedula))
-            {
-                throw new ConflictoExcepcion("No se puede retirar el docente porque tiene información activa asociada.");
-            }
+            // Las asociaciones activas las valida sp_eliminar_docente (THROW 50000).
             var filas = await _repositorio.RetirarAsync(cedula);
             if (filas == 0) throw new NoEncontradoExcepcion("Docente no encontrado.");
         }
