@@ -11,6 +11,7 @@ export interface CampoEstudios {
   tipo: TipoCampoEstudios;
   obligatorio?: boolean;
   opciones?: string[];         // lista cerrada (se pinta como select)
+  relacion?: string;           // recurso de /api/opciones para un select dinámico
 }
 
 export interface RecursoEstudios {
@@ -45,7 +46,7 @@ export const recursosSantiago: RecursoEstudios[] = [
       { nombre: "fecha", etiqueta: "Fecha", tipo: "fecha", obligatorio: true },
       { nombre: "tipo", etiqueta: "Tipo", tipo: "texto", obligatorio: true, opciones: tiposDeEstudio },
       { nombre: "ciudad", etiqueta: "Ciudad", tipo: "texto", obligatorio: true },
-      { nombre: "docente", etiqueta: "Cédula del docente", tipo: "numero", obligatorio: true },
+      { nombre: "docente", etiqueta: "Docente", tipo: "numero", obligatorio: true, relacion: "docentes" },
       { nombre: "insAcreditada", etiqueta: "Institución acreditada", tipo: "booleano", obligatorio: true },
       { nombre: "metodologia", etiqueta: "Metodología", tipo: "texto", obligatorio: true },
       { nombre: "perfilEgresado", etiqueta: "Perfil del egresado", tipo: "texto", obligatorio: true },
@@ -65,7 +66,7 @@ export const recursosSantiago: RecursoEstudios[] = [
       { nombre: "tipo", etiqueta: "Tipo", tipo: "texto" },
     ],
     formulario: [
-      { nombre: "estudios", etiqueta: "Id del estudio", tipo: "numero", obligatorio: true },
+      { nombre: "estudios", etiqueta: "Estudio", tipo: "numero", obligatorio: true, relacion: "estudios-realizados" },
       { nombre: "conApoyo", etiqueta: "Con apoyo", tipo: "booleano", obligatorio: true },
       { nombre: "institucion", etiqueta: "Institución", tipo: "texto", obligatorio: true },
       { nombre: "tipo", etiqueta: "Tipo", tipo: "texto", obligatorio: true },
@@ -85,7 +86,7 @@ export const recursosSantiago: RecursoEstudios[] = [
       { nombre: "fechaFin", etiqueta: "Fin", tipo: "fecha" },
     ],
     formulario: [
-      { nombre: "estudios", etiqueta: "Id del estudio", tipo: "numero", obligatorio: true },
+      { nombre: "estudios", etiqueta: "Estudio", tipo: "numero", obligatorio: true, relacion: "estudios-realizados" },
       { nombre: "tipo", etiqueta: "Tipo", tipo: "texto", obligatorio: true },
       { nombre: "institucion", etiqueta: "Institución", tipo: "texto", obligatorio: true },
       { nombre: "fechaInicio", etiqueta: "Fecha de inicio", tipo: "fecha", obligatorio: true },
@@ -104,7 +105,7 @@ export const recursosSantiago: RecursoEstudios[] = [
     ],
     formulario: [
       { nombre: "estudio", etiqueta: "Id del estudio", tipo: "numero", obligatorio: true },
-      { nombre: "areaConocimiento", etiqueta: "Id del área", tipo: "texto", obligatorio: true },
+      { nombre: "areaConocimiento", etiqueta: "Área de conocimiento", tipo: "texto", obligatorio: true, relacion: "areas" },
     ],
     permiteEditar: false,
   },
@@ -123,4 +124,27 @@ export const camposBeca: CampoEstudios[] = [
   { nombre: "institucion", etiqueta: "Institución", tipo: "texto", obligatorio: true },
   { nombre: "fechaInicio", etiqueta: "Fecha de inicio", tipo: "fecha", obligatorio: true },
   { nombre: "fechaFin", etiqueta: "Fecha de fin", tipo: "fecha" },
+];
+
+// Campos del detalle del docente para el alta en lote de las otras tres
+// colecciones. No incluyen `docente`: la cédula sale de la URL.
+export const camposEvaluacion: CampoEstudios[] = [
+  { nombre: "calificacion", etiqueta: "Calificación", tipo: "numero", obligatorio: true },
+  { nombre: "semestre", etiqueta: "Semestre", tipo: "texto", obligatorio: true },
+];
+
+export const camposExperiencia: CampoEstudios[] = [
+  { nombre: "nombreCargo", etiqueta: "Nombre del cargo", tipo: "texto", obligatorio: true },
+  { nombre: "institucion", etiqueta: "Institución", tipo: "texto", obligatorio: true },
+  { nombre: "tipo", etiqueta: "Tipo", tipo: "texto", obligatorio: true },
+  { nombre: "fechaInicio", etiqueta: "Fecha de inicio", tipo: "fecha", obligatorio: true },
+  { nombre: "fechaFin", etiqueta: "Fecha de fin", tipo: "fecha" },
+];
+
+export const camposReconocimiento: CampoEstudios[] = [
+  { nombre: "tipo", etiqueta: "Tipo", tipo: "texto", obligatorio: true },
+  { nombre: "fecha", etiqueta: "Fecha", tipo: "fecha", obligatorio: true },
+  { nombre: "institucion", etiqueta: "Institución", tipo: "texto", obligatorio: true },
+  { nombre: "nombre", etiqueta: "Nombre", tipo: "texto", obligatorio: true },
+  { nombre: "ambito", etiqueta: "Ámbito", tipo: "texto", obligatorio: true },
 ];

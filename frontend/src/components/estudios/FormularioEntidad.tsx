@@ -5,9 +5,10 @@
 // Los booleanos (`insAcreditada`, `conApoyo`) se pintan como checkbox para
 // enviar `true`/`false` reales y no el texto "true"/"false".
 
-import { FormEvent } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import type { CampoEstudios } from "../../config/recursos-santiago";
 import { Aviso } from "../ui/Aviso";
+import { obtenerOpciones, type Opcion } from "../../services/opciones";
 
 export type ValoresFormulario = Record<string, string | boolean>;
 
@@ -75,6 +76,25 @@ interface PropsCampo {
 }
 
 function CampoEntidad({ campo, valor, error, onCambiar }: PropsCampo) {
+  const [dinamicas, setDinamicas] = useState<Opcion[]>([]);
+
+  useEffect(() => {
+    if (!campo.relacion) return;
+
+    let vigente = true;
+    obtenerOpciones(campo.relacion)
+      .then((opciones) => {
+        if (vigente) setDinamicas(opciones);
+      })
+      .catch(() => {
+        if (vigente) setDinamicas([]);
+      });
+
+    return () => {
+      vigente = false;
+    };
+  }, [campo.relacion]);
+
   if (campo.tipo === "booleano") {
     return (
       <label className={error ? "error" : ""}>
@@ -91,18 +111,22 @@ function CampoEntidad({ campo, valor, error, onCambiar }: PropsCampo) {
   }
 
   const texto = typeof valor === "string" ? valor : "";
+  const opciones: Opcion[] = campo.opciones
+    ? campo.opciones.map((opcion) => ({ clave: opcion, etiqueta: opcion }))
+    : dinamicas;
+  const esSelect = Boolean(campo.opciones || campo.relacion);
 
   return (
     <label className={error ? "error" : ""}>
       {campo.etiqueta}
       {campo.obligatorio && " *"}
 
-      {campo.opciones ? (
+      {esSelect ? (
         <select value={texto} onChange={(ev) => onCambiar(ev.target.value)}>
-          <option value="">—</option>
-          {campo.opciones.map((opcion) => (
-            <option key={opcion} value={opcion}>
-              {opcion}
+          <option value="">{campo.relacion && !campo.obligatorio ? "(ninguna)" : "—"}</option>
+          {opciones.map((opcion) => (
+            <option key={opcion.clave} value={opcion.clave}>
+              {opcion.etiqueta}
             </option>
           ))}
         </select>

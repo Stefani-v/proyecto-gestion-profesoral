@@ -107,7 +107,11 @@ function armarCuerpo(def: DefinicionRecurso, valores: Record<string, string>): R
   const campos = [...def.formCrear, ...def.formEditar];
   for (const c of campos) {
     const crudo = (valores[c.nombre] ?? "").trim();
-    if (crudo === "") continue;
+    if (crudo === "") {
+      // Una FK opcional vacía se envía como null para poder limpiarla.
+      if (c.relacion && !c.obligatorio) cuerpo[c.nombre] = null;
+      continue;
+    }
     cuerpo[c.nombre] = c.tipo === "numero" ? Number(crudo) : crudo;
   }
   return cuerpo;

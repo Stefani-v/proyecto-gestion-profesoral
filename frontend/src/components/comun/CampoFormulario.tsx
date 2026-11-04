@@ -1,7 +1,9 @@
 // Un solo campo del formulario: etiqueta + input (o select) + error 422.
 // No sabe qué recurso es (Single Responsibility): recibe el Campo y el valor.
 
+import { useEffect, useState } from "react";
 import type { Campo } from "../../modelos/recurso";
+import { obtenerOpciones, type Opcion } from "../../services/opciones";
 
 interface Props {
   campo: Campo;
@@ -23,16 +25,40 @@ function tipoInput(tipo?: Campo["tipo"]) {
 }
 
 export function CampoFormulario({ campo, valor, deshabilitado, error, onChange }: Props) {
+  const [dinamicas, setDinamicas] = useState<Opcion[]>([]);
+
+  useEffect(() => {
+    if (!campo.relacion) return;
+
+    let vigente = true;
+    obtenerOpciones(campo.relacion)
+      .then((opciones) => {
+        if (vigente) setDinamicas(opciones);
+      })
+      .catch(() => {
+        if (vigente) setDinamicas([]);
+      });
+
+    return () => {
+      vigente = false;
+    };
+  }, [campo.relacion]);
+
+  const opciones: Opcion[] = campo.opciones
+    ? campo.opciones.map((o) => ({ clave: o, etiqueta: o }))
+    : dinamicas;
+  const esSelect = Boolean(campo.opciones || campo.relacion);
+
   return (
     <label className={error ? "error" : ""}>
       {campo.etiqueta}
       {campo.obligatorio && " *"}
-      {campo.opciones ? (
+      {esSelect ? (
         <select value={valor} disabled={deshabilitado} onChange={(e) => onChange(e.target.value)}>
-          <option value="">—</option>
-          {campo.opciones.map((o) => (
-            <option key={o} value={o}>
-              {o}
+          <option value="">{campo.relacion && !campo.obligatorio ? "(ninguna)" : "—"}</option>
+          {opciones.map((o) => (
+            <option key={o.clave} value={o.clave}>
+              {o.etiqueta}
             </option>
           ))}
         </select>

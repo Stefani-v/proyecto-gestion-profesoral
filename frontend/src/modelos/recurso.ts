@@ -11,6 +11,7 @@ export interface Campo {
   obligatorio?: boolean;
   clave?: boolean;      // id/termino: no se edita, deleta=retira
   opciones?: string[];  // si es lista cerrada
+  relacion?: string;    // recurso de /api/opciones para un desplegable dinámico
 }
 
 // Definición de una de las cinco vistas: qué ruta, qué título, qué
@@ -22,6 +23,7 @@ export interface DefinicionRecurso {
   campos: Campo[];      // columnas del listado (mismo orden del contrato)
   formCrear: Campo[];   // inputs del formulario de alta
   formEditar: Campo[];  // inputs del formulario de edición
+  permiteEditar?: boolean; // false en tablas puente sin atributos (405)
 }
 
 // Cualquier fila de la API: un objeto plano campo → valor.

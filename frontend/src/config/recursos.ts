@@ -127,24 +127,24 @@ const mapaCampos: Record<string, any[]> = {
     { nombre: "catMinciencia", etiqueta: "Cat. Minciencia", tipo: "texto", obligatorio: false },
     { nombre: "convMinciencia", etiqueta: "Conv. Minciencia", tipo: "texto", obligatorio: true },
     { nombre: "nacionalidad", etiqueta: "Nacionalidad", tipo: "texto", obligatorio: true },
-    { nombre: "lineaInvestigacionPrincipal", etiqueta: "Línea Inv. Principal (ID)", tipo: "numero", obligatorio: false }
+    { nombre: "lineaInvestigacionPrincipal", etiqueta: "Línea Inv. Principal", tipo: "numero", obligatorio: false, relacion: "lineas-investigacion" }
   ],
   "vinculaciones-docente": [
-    { nombre: "docente", etiqueta: "Docente (Cédula)", tipo: "numero", obligatorio: true },
-    { nombre: "programa", etiqueta: "Programa (ID)", tipo: "numero", obligatorio: true },
+    { nombre: "docente", etiqueta: "Docente", tipo: "numero", obligatorio: true, relacion: "docentes" },
+    { nombre: "programa", etiqueta: "Programa", tipo: "numero", obligatorio: true, relacion: "programas" },
     { nombre: "dedicacion", etiqueta: "Dedicación", tipo: "texto", obligatorio: true },
     { nombre: "modalidad", etiqueta: "Modalidad", tipo: "texto", obligatorio: true },
     { nombre: "fechaIngreso", etiqueta: "Fecha Ingreso (YYYY-MM-DD)", tipo: "texto", obligatorio: true },
     { nombre: "fechaSalida", etiqueta: "Fecha Salida (YYYY-MM-DD)", tipo: "texto", obligatorio: false }
   ],
   "intereses-futuros": [
-    { nombre: "docente", etiqueta: "Docente (Cédula)", tipo: "numero", obligatorio: true },
-    { nombre: "terminoClave", etiqueta: "Término Clave", tipo: "texto", obligatorio: true }
+    { nombre: "docente", etiqueta: "Docente", tipo: "numero", obligatorio: true, relacion: "docentes" },
+    { nombre: "terminoClave", etiqueta: "Término Clave", tipo: "texto", obligatorio: true, relacion: "terminos-clave" }
   ],
   "evaluaciones-docente": [
     { nombre: "calificacion", etiqueta: "Calificación", tipo: "numero", obligatorio: true },
     { nombre: "semestre", etiqueta: "Semestre", tipo: "texto", obligatorio: true },
-    { nombre: "docente", etiqueta: "Docente (Cédula)", tipo: "numero", obligatorio: true }
+    { nombre: "docente", etiqueta: "Docente", tipo: "numero", obligatorio: true, relacion: "docentes" }
   ],
   reconocimientos: [
     { nombre: "tipo", etiqueta: "Tipo", tipo: "texto", obligatorio: true },
@@ -152,7 +152,7 @@ const mapaCampos: Record<string, any[]> = {
     { nombre: "institucion", etiqueta: "Institución", tipo: "texto", obligatorio: true },
     { nombre: "nombre", etiqueta: "Nombre", tipo: "texto", obligatorio: true },
     { nombre: "ambito", etiqueta: "Ámbito", tipo: "texto", obligatorio: true },
-    { nombre: "docente", etiqueta: "Docente (Cédula)", tipo: "numero", obligatorio: true }
+    { nombre: "docente", etiqueta: "Docente", tipo: "numero", obligatorio: true, relacion: "docentes" }
   ],
   experiencias: [
     { nombre: "nombreCargo", etiqueta: "Nombre Cargo", tipo: "texto", obligatorio: true },
@@ -160,11 +160,11 @@ const mapaCampos: Record<string, any[]> = {
     { nombre: "tipo", etiqueta: "Tipo", tipo: "texto", obligatorio: true },
     { nombre: "fechaInicio", etiqueta: "Fecha Inicio (YYYY-MM-DD)", tipo: "texto", obligatorio: true },
     { nombre: "fechaFin", etiqueta: "Fecha Fin (YYYY-MM-DD)", tipo: "texto", obligatorio: false },
-    { nombre: "docente", etiqueta: "Docente (Cédula)", tipo: "numero", obligatorio: true }
+    { nombre: "docente", etiqueta: "Docente", tipo: "numero", obligatorio: true, relacion: "docentes" }
   ],
   "redes-docente": [
-    { nombre: "red", etiqueta: "Red (ID)", tipo: "numero", obligatorio: true },
-    { nombre: "docente", etiqueta: "Docente (Cédula)", tipo: "numero", obligatorio: true },
+    { nombre: "red", etiqueta: "Red", tipo: "numero", obligatorio: true, relacion: "redes" },
+    { nombre: "docente", etiqueta: "Docente", tipo: "numero", obligatorio: true, relacion: "docentes" },
     { nombre: "fechaInicio", etiqueta: "Fecha Inicio (YYYY-MM-DD)", tipo: "texto", obligatorio: true },
     { nombre: "fechaFin", etiqueta: "Fecha Fin (YYYY-MM-DD)", tipo: "texto", obligatorio: false },
     { nombre: "actDestacadas", etiqueta: "Actividades Destacadas", tipo: "texto", obligatorio: true }
@@ -174,7 +174,7 @@ const mapaCampos: Record<string, any[]> = {
 export const recursos = [
   { ruta: "docentes", titulo: "Docentes", campoClave: "cedula", campos: recursosConfig.docente.campos, formCrear: mapaCampos["docentes"], formEditar: mapaCampos["docentes"].filter((c: any) => c.nombre !== "cedula") },
   { ruta: "vinculaciones-docente", titulo: "Vinculaciones Docente-Programa", campoClave: "docente", campos: recursosConfig.vinculaciones_docente.campos, formCrear: mapaCampos["vinculaciones-docente"], formEditar: mapaCampos["vinculaciones-docente"].filter((c: any) => c.nombre !== "docente" && c.nombre !== "programa") },
-  { ruta: "intereses-futuros", titulo: "Intereses Futuros", campoClave: "docente", campos: recursosConfig.intereses_futuros.campos, formCrear: mapaCampos["intereses-futuros"], formEditar: mapaCampos["intereses-futuros"] },
+  { ruta: "intereses-futuros", titulo: "Intereses Futuros", campoClave: "docente", campos: recursosConfig.intereses_futuros.campos, formCrear: mapaCampos["intereses-futuros"], formEditar: mapaCampos["intereses-futuros"], permiteEditar: false },
   { ruta: "evaluaciones-docente", titulo: "Evaluaciones Docente", campoClave: "id", campos: recursosConfig.evaluaciones_docente.campos, formCrear: mapaCampos["evaluaciones-docente"], formEditar: mapaCampos["evaluaciones-docente"].filter((c: any) => c.nombre !== "id") },
   { ruta: "reconocimientos", titulo: "Reconocimientos", campoClave: "id", campos: recursosConfig.reconocimientos.campos, formCrear: mapaCampos["reconocimientos"], formEditar: mapaCampos["reconocimientos"].filter((c: any) => c.nombre !== "id") },
   { ruta: "experiencias", titulo: "Experiencias", campoClave: "id", campos: recursosConfig.experiencias.campos, formCrear: mapaCampos["experiencias"], formEditar: mapaCampos["experiencias"].filter((c: any) => c.nombre !== "id") },
