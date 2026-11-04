@@ -16,9 +16,13 @@ namespace GestionProfesoral.Api.Controllers
         }
 
         [HttpGet]
-        public async Task<IActionResult> Listar([FromQuery] int? limite)
+        public async Task<IActionResult> Listar([FromQuery] string? limite)
         {
-            var resultado = await _servicio.ListarAsync(limite);
+            PagedResult<VinculacionDocente> resultado = await _servicio.ListarAsync(limite);
+            if (resultado.Datos.Count == 0)
+            {
+                return NoContent();
+            }
             return Ok(resultado);
         }
 

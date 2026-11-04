@@ -4,7 +4,7 @@ namespace GestionProfesoral.Api.Servicios
 {
     public interface IServicioRedDocente
     {
-        Task<object> ListarAsync(int? limite);
+        Task<PagedResult<RedDocente>> ListarAsync(string? limite);
         Task<RedDocente> ObtenerAsync(int red, int docente);
         Task<RedDocente> CrearAsync(RedDocente redDocente);
         Task<RedDocente> ReemplazarAsync(int red, int docente, RedDocente redDocente);

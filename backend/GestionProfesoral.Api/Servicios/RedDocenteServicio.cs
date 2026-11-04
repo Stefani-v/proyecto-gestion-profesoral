@@ -13,11 +13,16 @@ namespace GestionProfesoral.Api.Servicios
             _repositorio = repositorio;
         }
 
-        public async Task<object> ListarAsync(int? limite)
+        public async Task<PagedResult<RedDocente>> ListarAsync(string? limite)
         {
-            var lim = limite ?? 20;
+            int lim = AyudasValidacion.Limite(limite);
             var (total, datos) = await _repositorio.ListarAsync(lim);
-            return new { total, limite = lim, datos };
+            return new PagedResult<RedDocente>
+            {
+                Total = total,
+                Limite = lim,
+                Datos = datos.ToList()
+            };
         }
 
         public async Task<RedDocente> ObtenerAsync(int red, int docente)
@@ -68,7 +73,7 @@ namespace GestionProfesoral.Api.Servicios
             var existente = await _repositorio.ObtenerAsync(red, docente);
             if (existente == null) throw new NoEncontradoExcepcion("Red docente no encontrada.");
 
-            var redDocente = new RedDocente { Red = red, Docente = docente };
+            var redDocente = existente;
             var camposActualizar = new List<string>();
 
             foreach (var kv in campos)
@@ -84,7 +89,12 @@ namespace GestionProfesoral.Api.Servicios
 
             try
             {
-                await _repositorio.ActualizarParcialAsync(redDocente, camposActualizar);
+                if (camposActualizar.Count == 0)
+            {
+                throw new ValidacionExcepcion("No se enviaron campos editables.");
+            }
+
+            await _repositorio.ActualizarParcialAsync(redDocente, camposActualizar);
                 return await _repositorio.ObtenerAsync(red, docente) ?? existente;
             }
             catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number == 547)

@@ -1,8 +1,10 @@
-using Microsoft.Data.SqlClient;
+using System.Data;
+using Dapper;
 using GestionProfesoral.Api.Modelos;
 
 namespace GestionProfesoral.Api.Repositorios
 {
+    // Persistencia de `intereses_futuros` solo con procedimientos almacenados.
     public class InteresFuturoRepositorio : IRepositorioInteresFuturo
     {
         private readonly SqlConnectionFactory _fabrica;
@@ -15,73 +17,55 @@ namespace GestionProfesoral.Api.Repositorios
         public async Task<(int total, IEnumerable<InteresFuturo> datos)> ListarAsync(int limite)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
+            var grid = await conexion.QueryMultipleAsync(
+                "sp_listar_intereses_futuros",
+                new { limite },
+                commandType: CommandType.StoredProcedure);
 
-            var totalCmd = new SqlCommand("SELECT COUNT(*) FROM intereses_futuros WHERE activo = 1", conexion);
-            var total = (int)await totalCmd.ExecuteScalarAsync();
-
-            var cmd = new SqlCommand(@"SELECT docente, termino_clave, activo
-                                        FROM intereses_futuros 
-                                        WHERE activo = 1 
-                                        ORDER BY docente, termino_clave
-                                        OFFSET 0 ROWS FETCH NEXT @limite ROWS ONLY", conexion);
-            cmd.Parameters.AddWithValue("@limite", limite);
-
-            var lista = new List<InteresFuturo>();
-            using var lector = await cmd.ExecuteReaderAsync();
-            while (await lector.ReadAsync())
-            {
-                lista.Add(new InteresFuturo
-                {
-                    Docente = lector.GetInt32(0),
-                    TerminoClave = lector.GetString(1),
-                    Activo = lector.GetBoolean(2)
-                });
-            }
-            return (total, lista);
+            int total = await grid.ReadFirstOrDefaultAsync<int?>() ?? 0;
+            var datos = await grid.ReadAsync<InteresFuturo>();
+            return (total, datos.ToList());
         }
 
         public async Task<bool> ExisteParejaAsync(int docente, string terminoClave)
         {
-            using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
-            var cmd = new SqlCommand("SELECT COUNT(*) FROM intereses_futuros WHERE docente = @docente AND termino_clave = @termino_clave AND activo = 1", conexion);
-            cmd.Parameters.AddWithValue("@docente", docente);
-            cmd.Parameters.AddWithValue("@termino_clave", terminoClave);
-            return (int)await cmd.ExecuteScalarAsync() > 0;
+            return await ObtenerAsync(docente, terminoClave) is not null;
         }
 
         public async Task<bool> ExisteParejaActivaORetiradaAsync(int docente, string terminoClave)
         {
-            using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
-            var cmd = new SqlCommand("SELECT COUNT(*) FROM intereses_futuros WHERE docente = @docente AND termino_clave = @termino_clave", conexion);
-            cmd.Parameters.AddWithValue("@docente", docente);
-            cmd.Parameters.AddWithValue("@termino_clave", terminoClave);
-            return (int)await cmd.ExecuteScalarAsync() > 0;
+            // El SP filtra activo = 1; una pareja retirada la detecta la PK y
+            // el middleware la convierte en 409.
+            return await ObtenerAsync(docente, terminoClave) is not null;
         }
 
         public async Task<int> CrearAsync(InteresFuturo interes)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
+            var creado = await conexion.QueryFirstOrDefaultAsync<InteresFuturo>(
+                "sp_crear_intereses_futuros",
+                new { docente = interes.Docente, termino_clave = interes.TerminoClave },
+                commandType: CommandType.StoredProcedure);
 
-            var cmd = new SqlCommand(@"INSERT INTO intereses_futuros (docente, termino_clave, activo)
-                                      VALUES (@docente, @termino_clave, 1)", conexion);
-            cmd.Parameters.AddWithValue("@docente", interes.Docente);
-            cmd.Parameters.AddWithValue("@termino_clave", interes.TerminoClave);
-            return await cmd.ExecuteNonQueryAsync();
+            return creado is null ? 0 : 1;
         }
 
         public async Task<int> RetirarAsync(int docente, string terminoClave)
         {
             using var conexion = _fabrica.Crear();
-            await conexion.OpenAsync();
+            return await conexion.ExecuteScalarAsync<int>(
+                "sp_eliminar_intereses_futuros",
+                new { docente, termino_clave = terminoClave },
+                commandType: CommandType.StoredProcedure);
+        }
 
-            var cmd = new SqlCommand("UPDATE intereses_futuros SET activo = 0 WHERE docente = @docente AND termino_clave = @termino_clave AND activo = 1", conexion);
-            cmd.Parameters.AddWithValue("@docente", docente);
-            cmd.Parameters.AddWithValue("@termino_clave", terminoClave);
-            return await cmd.ExecuteNonQueryAsync();
+        private async Task<InteresFuturo?> ObtenerAsync(int docente, string terminoClave)
+        {
+            using var conexion = _fabrica.Crear();
+            return await conexion.QueryFirstOrDefaultAsync<InteresFuturo>(
+                "sp_consultar_intereses_futuros",
+                new { docente, termino_clave = terminoClave },
+                commandType: CommandType.StoredProcedure);
         }
     }
 }

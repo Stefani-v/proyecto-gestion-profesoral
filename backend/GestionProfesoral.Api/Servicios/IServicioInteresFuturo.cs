@@ -4,7 +4,7 @@ namespace GestionProfesoral.Api.Servicios
 {
     public interface IServicioInteresFuturo
     {
-        Task<object> ListarAsync(int? limite);
+        Task<PagedResult<InteresFuturo>> ListarAsync(string? limite);
         Task<InteresFuturo> CrearAsync(InteresFuturo interes);
         Task EliminarAsync(int docente, string terminoClave);
     }

@@ -13,11 +13,16 @@ namespace GestionProfesoral.Api.Servicios
             _repositorio = repositorio;
         }
 
-        public async Task<object> ListarAsync(int? limite)
+        public async Task<PagedResult<VinculacionDocente>> ListarAsync(string? limite)
         {
-            var lim = limite ?? 20;
+            int lim = AyudasValidacion.Limite(limite);
             var (total, datos) = await _repositorio.ListarAsync(lim);
-            return new { total, limite = lim, datos };
+            return new PagedResult<VinculacionDocente>
+            {
+                Total = total,
+                Limite = lim,
+                Datos = datos.ToList()
+            };
         }
 
         public async Task<VinculacionDocente> ObtenerAsync(int docente, int programa)
@@ -61,7 +66,7 @@ namespace GestionProfesoral.Api.Servicios
             var existente = await _repositorio.ObtenerAsync(docente, programa);
             if (existente == null) throw new NoEncontradoExcepcion("Vinculación no encontrada.");
 
-            var vinculacion = new VinculacionDocente { Docente = docente, Programa = programa };
+            var vinculacion = existente;
             var camposActualizar = new List<string>();
 
             foreach (var kv in campos)
@@ -74,6 +79,11 @@ namespace GestionProfesoral.Api.Servicios
                     case "fechaingreso": vinculacion.FechaIngreso = kv.Value?.ToString() ?? ""; camposActualizar.Add("fechaingreso"); break;
                     case "fechasalida": vinculacion.FechaSalida = kv.Value?.ToString(); camposActualizar.Add("fechasalida"); break;
                 }
+            }
+
+            if (camposActualizar.Count == 0)
+            {
+                throw new ValidacionExcepcion("No se enviaron campos editables.");
             }
 
             await _repositorio.ActualizarParcialAsync(vinculacion, camposActualizar);

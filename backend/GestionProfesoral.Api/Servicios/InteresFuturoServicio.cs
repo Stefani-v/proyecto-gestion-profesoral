@@ -13,11 +13,16 @@ namespace GestionProfesoral.Api.Servicios
             _repositorio = repositorio;
         }
 
-        public async Task<object> ListarAsync(int? limite)
+        public async Task<PagedResult<InteresFuturo>> ListarAsync(string? limite)
         {
-            var lim = limite ?? 20;
+            int lim = AyudasValidacion.Limite(limite);
             var (total, datos) = await _repositorio.ListarAsync(lim);
-            return new { total, limite = lim, datos };
+            return new PagedResult<InteresFuturo>
+            {
+                Total = total,
+                Limite = lim,
+                Datos = datos.ToList()
+            };
         }
 
         public async Task<InteresFuturo> CrearAsync(InteresFuturo interes)
