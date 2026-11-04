@@ -51,6 +51,12 @@ CREATE OR ALTER PROCEDURE sp_crear_estudios_realizados
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM docente WHERE cedula = @docente AND activo = 1)
+    BEGIN
+        ;THROW 50000, 'El docente no existe o está retirado.', 1;
+    END
+
     INSERT INTO estudios_realizados (titulo, universidad, fecha, tipo, ciudad, docente, ins_acreditada, metodologia, perfil_egresado, pais, activo)
     VALUES (@titulo, @universidad, @fecha, @tipo, @ciudad, @docente, @ins_acreditada, @metodologia, @perfil_egresado, @pais, 1);
     DECLARE @id INT = SCOPE_IDENTITY();
@@ -74,6 +80,12 @@ CREATE OR ALTER PROCEDURE sp_actualizar_estudios_realizados
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM docente WHERE cedula = @docente AND activo = 1)
+    BEGIN
+        ;THROW 50000, 'El docente no existe o está retirado.', 1;
+    END
+
     UPDATE estudios_realizados SET titulo = @titulo, universidad = @universidad, fecha = @fecha, tipo = @tipo, ciudad = @ciudad, docente = @docente, ins_acreditada = @ins_acreditada, metodologia = @metodologia, perfil_egresado = @perfil_egresado, pais = @pais
     WHERE id = @id AND activo = 1;
     SELECT id, titulo, universidad, fecha, tipo, ciudad, docente, ins_acreditada AS insAcreditada, metodologia, perfil_egresado AS perfilEgresado, pais, activo
@@ -86,6 +98,14 @@ CREATE OR ALTER PROCEDURE sp_eliminar_estudios_realizados
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1 FROM apoyo_profesoral WHERE estudios = @id AND activo = 1)
+       OR EXISTS (SELECT 1 FROM beca WHERE estudios = @id AND activo = 1)
+       OR EXISTS (SELECT 1 FROM estudio_ac WHERE estudio = @id AND activo = 1)
+    BEGIN
+        ;THROW 50000, 'No se puede retirar el estudio porque tiene información activa asociada.', 1;
+    END
+
     UPDATE estudios_realizados SET activo = 0 WHERE id = @id AND activo = 1;
     SELECT @@ROWCOUNT AS filas;
 END
@@ -293,6 +313,16 @@ CREATE OR ALTER PROCEDURE sp_crear_estudio_ac
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    IF NOT EXISTS (SELECT 1 FROM estudios_realizados WHERE id = @estudio AND activo = 1)
+    BEGIN
+        ;THROW 50000, 'El estudio no existe o está retirado.', 1;
+    END
+
+    IF NOT EXISTS (SELECT 1 FROM area_conocimiento WHERE id = @area_conocimiento AND activo = 1)
+    BEGIN
+        ;THROW 50000, 'El área de conocimiento no existe o está retirada.', 1;
+    END
 
     -- La pareja ya existe, ACTIVA o RETIRADA: la clave natural sigue ocupada
     -- (misma regla que las tablas puente de la v1: crear → retirar → crear = 409).

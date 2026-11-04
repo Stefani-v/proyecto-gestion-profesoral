@@ -74,6 +74,12 @@ CREATE OR ALTER PROCEDURE sp_eliminar_programa
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1 FROM docente_departamento WHERE programa = @id AND activo = 1)
+    BEGIN
+        ;THROW 50000, 'No se puede retirar el programa porque tiene vinculaciones activas.', 1;
+    END
+
     UPDATE programa SET activo = 0 WHERE id = @id AND activo = 1;
     SELECT @@ROWCOUNT AS filas;
 END
@@ -137,6 +143,12 @@ CREATE OR ALTER PROCEDURE sp_eliminar_area_conocimiento
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1 FROM estudio_ac WHERE area_conocimiento = @id AND activo = 1)
+    BEGIN
+        ;THROW 50000, 'No se puede retirar el área de conocimiento porque tiene estudios activos asociados.', 1;
+    END
+
     UPDATE area_conocimiento SET activo = 0 WHERE id = @id AND activo = 1;
     SELECT @@ROWCOUNT AS filas;
 END
@@ -195,6 +207,12 @@ CREATE OR ALTER PROCEDURE sp_eliminar_termino_clave
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1 FROM intereses_futuros WHERE termino_clave = @termino AND activo = 1)
+    BEGIN
+        ;THROW 50000, 'No se puede retirar el término clave porque tiene intereses activos asociados.', 1;
+    END
+
     UPDATE termino_clave SET activo = 0 WHERE termino = @termino AND activo = 1;
     SELECT @@ROWCOUNT AS filas;
 END
@@ -317,6 +335,12 @@ CREATE OR ALTER PROCEDURE sp_eliminar_red
 AS
 BEGIN
     SET NOCOUNT ON;
+
+    IF EXISTS (SELECT 1 FROM red_docente WHERE red = @idr AND activo = 1)
+    BEGIN
+        ;THROW 50000, 'No se puede retirar la red porque tiene docentes activos asociados.', 1;
+    END
+
     UPDATE red SET activo = 0 WHERE idr = @idr AND activo = 1;
     SELECT @@ROWCOUNT AS filas;
 END

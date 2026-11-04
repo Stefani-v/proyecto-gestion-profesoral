@@ -63,6 +63,26 @@ else
   $SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -b -Q "CREATE DATABASE $DB"
 fi
 
+# --- 2b) Esperar a que la base acepte conexiones ---
+# Tras CREATE DATABASE (o al recuperar una base existente) el motor puede
+# tardar unos segundos en dejar entrar con -d $DB; sin esta espera el primer
+# sqlcmd falla con "Cannot open database" y aborta la carga.
+listo_db=0
+for intento in $(seq 1 60); do
+  if $SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
+       -Q "SET NOCOUNT ON; SELECT 1" >/dev/null 2>&1; then
+    listo_db=1
+    break
+  fi
+  echo "[init]   esperando la base $DB ($intento/60)..."
+  sleep 1
+done
+
+if [ "$listo_db" -ne 1 ]; then
+  echo "[init] ERROR: la base $DB no aceptó conexiones tras 60 segundos." >&2
+  exit 1
+fi
+
 # --- 3) Cargar el esquema SOLO si la base no está completa ---
 # La pregunta no es "¿existe la base?" sino "¿está cargada?": si la base se
 # creó pero el .sql se cayó a mitad (tablas de más o de menos, o el
