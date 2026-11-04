@@ -12,6 +12,10 @@ import type {
   EstudioAc,
   EstudioRealizado,
   EstudioRealizadoDetalle,
+  DocenteDetalle,
+  EvaluacionDocente,
+  Experiencia,
+  Reconocimiento,
 } from "../modelos/estudios";
 
 type Cuerpo = Record<string, unknown>;
@@ -119,5 +123,52 @@ export function retirarEstudioAc(estudio: number, areaConocimiento: string) {
   return pedirJson<void>(
     `/api/estudios-area/${estudio}/${encodeURIComponent(areaConocimiento)}`,
     { method: "DELETE" },
+  );
+}
+
+
+// ---------- detalle del docente ----------
+
+export function obtenerDocente(cedula: number) {
+  return pedirJson<DocenteDetalle>(`/api/docentes/${cedula}`);
+}
+
+export function crearEstudiosLote(cedula: number, filas: Cuerpo[]) {
+  return pedirJson<{ datos: EstudioRealizado[] }>(
+    `/api/docentes/${cedula}/estudios-realizados`,
+    {
+      method: "POST",
+      body: JSON.stringify({ filas }),
+    },
+  );
+}
+
+export function crearEvaluacionesLote(cedula: number, filas: Cuerpo[]) {
+  return pedirJson<{ datos: EvaluacionDocente[] }>(
+    `/api/docentes/${cedula}/evaluaciones-docente`,
+    {
+      method: "POST",
+      body: JSON.stringify({ filas }),
+    },
+  );
+}
+
+export function crearExperienciasLote(cedula: number, filas: Cuerpo[]) {
+  return pedirJson<{ datos: Experiencia[] }>(
+    `/api/docentes/${cedula}/experiencias`,
+    {
+      method: "POST",
+      body: JSON.stringify({ filas }),
+    },
+  );
+}
+
+export function crearReconocimientosLote(cedula: number, filas: Cuerpo[]) {
+  return pedirJson<{ datos: Reconocimiento[] }>(
+    `/api/docentes/${cedula}/reconocimientos`,
+    {
+      method: "POST",
+      body: JSON.stringify({ filas }),
+    },
   );
 }

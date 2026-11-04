@@ -45,3 +45,60 @@ export interface EstudioAc {
   estudio: number;
   areaConocimiento: string;
 }
+
+
+// GET /api/docentes/{cedula}: docente + todo su detalle activo.
+export interface DocenteDetalle {
+  cedula: number;
+  nombres: string;
+  apellidos: string;
+  genero: string;
+  cargo: string;
+  fechaNacimiento: string;
+  correo: string;
+  telefono: string;
+  urlCvlac: string;
+  fechaActualizacion: string;
+  escalafon: string;
+  perfil: string;
+  catMinciencia: string | null;
+  convMinciencia: string;
+  nacionalidad: string;
+  lineaInvestigacionPrincipal: number | null;
+  totalEstudios: number;
+  activo: boolean;
+  estudiosRealizados: EstudioRealizadoDetalle[];
+  evaluacionesDocente: EvaluacionDocente[];
+  experiencias: Experiencia[];
+  reconocimientos: Reconocimiento[];
+}
+
+export interface EvaluacionDocente {
+  id: number;
+  calificacion: number;
+  semestre: string;
+  docente: number;
+  activo: boolean;
+}
+
+export interface Experiencia {
+  id: number;
+  nombreCargo: string;
+  institucion: string;
+  tipo: string;
+  fechaInicio: string;
+  fechaFin: string | null;
+  docente: number;
+  activo: boolean;
+}
+
+export interface Reconocimiento {
+  id: number;
+  tipo: string;
+  fecha: string;
+  institucion: string;
+  nombre: string;
+  ambito: string;
+  docente: number;
+  activo: boolean;
+}
