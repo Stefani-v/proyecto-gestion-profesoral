@@ -24,8 +24,11 @@ const RUTAS_COMPUESTAS_POR_CLAVE: Record<string, (_def: DefinicionRecurso, _clav
   },
 };
 
-export function listar(def: DefinicionRecurso, limite = 20) {
-  return pedirJson<RespuestaPagina<Registro>>(`/api/${def.ruta}?limite=${limite}`);
+export async function listar(def: DefinicionRecurso, limite = 20): Promise<RespuestaPagina<Registro>> {
+  const pagina = await pedirJson<RespuestaPagina<Registro> | undefined>(
+    `/api/${def.ruta}?limite=${limite}`,
+  );
+  return pagina ?? { total: 0, limite, datos: [] };
 }
 
 export function obtenerLos20(def: DefinicionRecurso) {

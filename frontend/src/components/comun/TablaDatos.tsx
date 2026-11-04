@@ -9,6 +9,7 @@ interface Props {
   columnas: Campo[];
   datos: Registro[];
   campoClave: string;
+  claveFila?: (fila: Registro) => string;
   renderAcciones: (fila: Registro) => ReactNode;
 }
 
@@ -17,7 +18,7 @@ function mostrar(v: unknown) {
   return String(v);
 }
 
-export function TablaDatos({ columnas, datos, campoClave, renderAcciones }: Props) {
+export function TablaDatos({ columnas, datos, campoClave, claveFila, renderAcciones }: Props) {
   return (
     <table>
       <thead>
@@ -30,7 +31,7 @@ export function TablaDatos({ columnas, datos, campoClave, renderAcciones }: Prop
       </thead>
       <tbody>
         {datos.map((fila) => (
-          <tr key={String(fila[campoClave])}>
+          <tr key={claveFila ? claveFila(fila) : String(fila[campoClave])}>
             {columnas.map((c) => (
               <td key={c.nombre}>{mostrar(fila[c.nombre])}</td>
             ))}

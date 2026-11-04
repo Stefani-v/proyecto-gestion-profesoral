@@ -10,7 +10,7 @@ export function App() {
 
   return (
     <main>
-      <h1>Gestión Profesoral — v1</h1>
+      <h1>Gestión Profesoral — v2</h1>
       <nav className="pestanas">
         {(recursos as any[]).map((r: any, i: number) => (
           <button

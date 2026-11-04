@@ -15,9 +15,11 @@ interface Props {
   onNuevo: () => void;
   onEditar: (fila: Registro) => void;
   onRetirar: (fila: Registro) => void;
+  onDetalle?: (fila: Registro) => void;
+  claveFila?: (fila: Registro) => string;
 }
 
-export function ListadoRecurso({ def, datos, total, estado, error, onNuevo, onEditar, onRetirar }: Props) {
+export function ListadoRecurso({ def, datos, total, estado, error, onNuevo, onEditar, onRetirar, onDetalle, claveFila }: Props) {
   if (estado === "error") {
     return <Aviso tipo="error">{error}</Aviso>;
   }
@@ -36,11 +38,23 @@ export function ListadoRecurso({ def, datos, total, estado, error, onNuevo, onEd
         columnas={def.campos}
         datos={datos}
         campoClave={def.campoClave}
+        claveFila={claveFila}
         renderAcciones={(fila) => (
           <>
-            <button type="button" onClick={() => onEditar(fila)}>
-              Editar
-            </button>{" "}
+            {onDetalle && (
+              <>
+                <button type="button" onClick={() => onDetalle(fila)}>
+                  Detalle
+                </button>{" "}
+              </>
+            )}
+            {def.permiteEditar !== false && (
+              <>
+                <button type="button" onClick={() => onEditar(fila)}>
+                  Editar
+                </button>{" "}
+              </>
+            )}
             <button type="button" onClick={() => onRetirar(fila)}>
               Retirar
             </button>
