@@ -3,8 +3,9 @@ import { recursos } from "./config/recursos";
 import { VistaRecurso } from "./pages/VistaRecurso";
 import { VistaEstudios } from "./pages/VistaEstudios";
 
-// Historia 10: las cinco pestañas de la v1, más la pestaña de los estudios
-// realizados (v2, tablas de Santiago) con su detalle de apoyo y beca.
+// Historia 10: las cinco pestañas de la v1 (regresión), las siete tablas de
+// la v2 y la pestaña de los estudios realizados (tablas de Santiago) con su
+// detalle de apoyo y beca.
 export function App() {
   const [activa, setActiva] = useState(0);
 
