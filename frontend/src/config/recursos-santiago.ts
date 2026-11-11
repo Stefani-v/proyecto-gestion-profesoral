@@ -104,8 +104,8 @@ export const recursosSantiago: RecursoEstudios[] = [
       { nombre: "areaConocimiento", etiqueta: "Área de conocimiento", tipo: "texto" },
     ],
     formulario: [
-      { nombre: "estudio", etiqueta: "Id del estudio", tipo: "numero", obligatorio: true },
-      { nombre: "areaConocimiento", etiqueta: "Área de conocimiento", tipo: "texto", obligatorio: true, relacion: "areas" },
+      { nombre: "estudio", etiqueta: "Estudio", tipo: "numero", obligatorio: true, relacion: "estudios-realizados" },
+      { nombre: "areaConocimiento", etiqueta: "Área de conocimiento", tipo: "texto", obligatorio: true, relacion: "areas-conocimiento" },
     ],
     permiteEditar: false,
   },
