@@ -29,7 +29,7 @@ import {
   retirarEstudioAc,
 } from "../services/estudios";
 import { erroresPorCampo, mensajeError } from "../services/errores";
-import { Aviso } from "../components/ui/Aviso";
+import { Aviso } from "../components/comun/Aviso";
 import { DetalleEstudio } from "../components/estudios/DetalleEstudio";
 import {
   armarCuerpo,

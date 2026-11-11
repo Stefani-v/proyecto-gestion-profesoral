@@ -19,7 +19,7 @@ import {
   retirarBeca,
 } from "../../services/estudios";
 import { erroresPorCampo, mensajeError } from "../../services/errores";
-import { Aviso } from "../ui/Aviso";
+import { Aviso } from "../comun/Aviso";
 import {
   armarCuerpo,
   FormularioEntidad,

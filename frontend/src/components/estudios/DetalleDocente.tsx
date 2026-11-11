@@ -19,7 +19,7 @@ import {
   obtenerDocente,
 } from "../../services/estudios";
 import { mensajeError } from "../../services/errores";
-import { Aviso } from "../ui/Aviso";
+import { Aviso } from "../comun/Aviso";
 import { armarCuerpo, type ValoresFormulario } from "./FormularioEntidad";
 
 interface Props {

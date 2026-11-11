@@ -7,7 +7,7 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import type { CampoEstudios } from "../../config/recursos-santiago";
-import { Aviso } from "../ui/Aviso";
+import { Aviso } from "../comun/Aviso";
 import { obtenerOpciones, type Opcion } from "../../services/opciones";
 
 export type ValoresFormulario = Record<string, string | boolean>;
