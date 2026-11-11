@@ -81,6 +81,26 @@ public class EstudioRealizadoServicio : IEstudioRealizadoServicio
         };
     }
 
+    // Detalle completo del docente (GET /api/docentes/{cedula}): sin tope de
+    // página, igual que las otras tres colecciones del detalle.
+    public async Task<List<EstudioRealizadoDetalle>> ListarTodosPorDocenteAsync(int cedula)
+    {
+        if (!await _docentes.ExisteActivoAsync(cedula))
+        {
+            throw new NoEncontradoExcepcion("Docente no encontrado.");
+        }
+
+        List<EstudioRealizado> datos = await _repositorio.ObtenerTodosAsync(int.MaxValue, cedula);
+
+        var detalles = new List<EstudioRealizadoDetalle>(datos.Count);
+        foreach (EstudioRealizado estudio in datos)
+        {
+            detalles.Add(await DetallarAsync(estudio));
+        }
+
+        return detalles;
+    }
+
     // ------------------------------------------------------------------
     // GET por id — 200 o 404, con apoyo y beca
     // ------------------------------------------------------------------

@@ -12,6 +12,9 @@ public interface IEstudioRealizadoServicio
     // El detalle del docente SÍ incluye apoyo y beca en cada fila.
     Task<PagedResult<EstudioRealizadoDetalle>> ListarPorDocenteAsync(int cedula, string? limite);
 
+    // Detalle completo para el GET /api/docentes/{cedula}: sin tope de página.
+    Task<List<EstudioRealizadoDetalle>> ListarTodosPorDocenteAsync(int cedula);
+
     // El GET por id SÍ incluye apoyo y beca (null cuando no existen).
     Task<EstudioRealizadoDetalle> ObtenerPorIdAsync(int id);
     Task<EstudioRealizado> CrearAsync(CrearEstudioRealizadoPeticion peticion);

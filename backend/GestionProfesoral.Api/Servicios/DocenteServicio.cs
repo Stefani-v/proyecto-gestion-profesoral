@@ -44,7 +44,7 @@ namespace GestionProfesoral.Api.Servicios
             var docente = await _repositorio.ObtenerPorCedulaAsync(cedula);
             if (docente == null) throw new NoEncontradoExcepcion("Docente no encontrado.");
 
-            var estudios = await _estudios.ListarPorDocenteAsync(cedula, "100");
+            var estudios = await _estudios.ListarTodosPorDocenteAsync(cedula);
             var evaluaciones = await _evaluaciones.ListarPorDocenteAsync(cedula, int.MaxValue);
             var experiencias = await _experiencias.ListarPorDocenteAsync(cedula, int.MaxValue);
             var reconocimientos = await _reconocimientos.ListarPorDocenteAsync(cedula, int.MaxValue);
@@ -69,7 +69,7 @@ namespace GestionProfesoral.Api.Servicios
                 LineaInvestigacionPrincipal = docente.LineaInvestigacionPrincipal,
                 TotalEstudios = docente.TotalEstudios,
                 Activo = docente.Activo,
-                EstudiosRealizados = estudios.Datos,
+                EstudiosRealizados = estudios,
                 EvaluacionesDocente = evaluaciones.datos.ToList(),
                 Experiencias = experiencias.datos.ToList(),
                 Reconocimientos = reconocimientos.datos.ToList()
