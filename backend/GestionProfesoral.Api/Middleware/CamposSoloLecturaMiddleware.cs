@@ -65,22 +65,53 @@ public class CamposSoloLecturaMiddleware
         try
         {
             using var documento = JsonDocument.Parse(cuerpo);
-            if (documento.RootElement.ValueKind != JsonValueKind.Object)
-            {
-                return null;
-            }
-
-            foreach (var prohibido in CamposProhibidos)
-            {
-                if (documento.RootElement.TryGetProperty(prohibido, out _))
-                {
-                    return prohibido;
-                }
-            }
+            return BuscarEnElemento(documento.RootElement);
         }
         catch (JsonException)
         {
             // Un JSON malformado lo reporta MVC con su propio 422.
+        }
+
+        return null;
+    }
+
+    // El contrato aplica a cualquier body, también a los anidados
+    // ({filas:[{activo:true}]}), así que se recorre todo el árbol.
+    private static string? BuscarEnElemento(JsonElement elemento)
+    {
+        switch (elemento.ValueKind)
+        {
+            case JsonValueKind.Object:
+                foreach (var propiedad in elemento.EnumerateObject())
+                {
+                    foreach (var prohibido in CamposProhibidos)
+                    {
+                        if (string.Equals(propiedad.Name, prohibido, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return prohibido;
+                        }
+                    }
+
+                    string? anidado = BuscarEnElemento(propiedad.Value);
+                    if (anidado is not null)
+                    {
+                        return anidado;
+                    }
+                }
+
+                break;
+
+            case JsonValueKind.Array:
+                foreach (var item in elemento.EnumerateArray())
+                {
+                    string? anidado = BuscarEnElemento(item);
+                    if (anidado is not null)
+                    {
+                        return anidado;
+                    }
+                }
+
+                break;
         }
 
         return null;
