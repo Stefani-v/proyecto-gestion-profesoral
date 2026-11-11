@@ -7,7 +7,7 @@ namespace GestionProfesoral.Api.Modelos
     public class Opcion
     {
         [JsonPropertyName("clave")]
-        public string Clave { get; set; } = string.Empty;
+        public object Clave { get; set; } = string.Empty;
 
         [JsonPropertyName("etiqueta")]
         public string Etiqueta { get; set; } = string.Empty;

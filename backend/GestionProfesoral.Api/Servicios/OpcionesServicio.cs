@@ -41,18 +41,18 @@ namespace GestionProfesoral.Api.Servicios
                 "docentes" => (await _docentes.ListarAsync(int.MaxValue)).datos
                     .Select(d => new Opcion
                     {
-                        Clave = d.Cedula.ToString(),
+                        Clave = d.Cedula,
                         Etiqueta = $"{d.Nombres} {d.Apellidos}"
                     }).ToList(),
 
                 "programas" => (await _programas.ObtenerTodosAsync(int.MaxValue))
                     .Select(p => new Opcion
                     {
-                        Clave = p.Id.ToString(),
+                        Clave = p.Id,
                         Etiqueta = p.Nombre
                     }).ToList(),
 
-                "areas" => (await _areas.ObtenerTodosAsync(int.MaxValue))
+                "areas-conocimiento" => (await _areas.ObtenerTodosAsync(int.MaxValue))
                     .Select(a => new Opcion
                     {
                         Clave = a.Id,
@@ -69,21 +69,21 @@ namespace GestionProfesoral.Api.Servicios
                 "redes" => (await _redes.ObtenerTodosAsync(int.MaxValue))
                     .Select(r => new Opcion
                     {
-                        Clave = r.Idr.ToString(),
+                        Clave = r.Idr,
                         Etiqueta = r.Nombre
                     }).ToList(),
 
                 "lineas-investigacion" => (await _lineas.ObtenerTodosAsync(int.MaxValue))
                     .Select(l => new Opcion
                     {
-                        Clave = l.Id.ToString(),
+                        Clave = l.Id,
                         Etiqueta = l.Nombre
                     }).ToList(),
 
                 "estudios-realizados" => (await _estudios.ObtenerTodosAsync(int.MaxValue))
                     .Select(e => new Opcion
                     {
-                        Clave = e.Id.ToString(),
+                        Clave = e.Id,
                         Etiqueta = $"{e.Titulo} - {e.Universidad}"
                     }).ToList(),
 
