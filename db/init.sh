@@ -1,20 +1,20 @@
 #!/bin/bash
 # ==============================================================
 # Inicializador de SQL Server. SQL Server NO ejecuta los scripts que se le
-# monten: alguien tiene que conectarse y correrlos. Este contenedor lo hace
-# UNA vez y termina. Es idempotente.
+# monten: alguien tiene que conectarse y correrlos. El entrypoint del servicio
+# `sqlserver` lo invoca en cada arranque; es idempotente.
 # La contraseña llega por MSSQL_SA_PASSWORD, no está escrita aquí.
 #
 # Derivado del init de Stefania, con 4 arreglos acordados:
-#   1) SERVER=mssql: es el nombre real del servicio en docker-compose.yml
-#      ('sqlserver' no resuelve DNS dentro de la red del compose).
+#   1) SERVER=sqlserver: es el nombre real del servicio en docker-compose.yml
+#      y el que resuelve DNS dentro de la red del compose.
 #   2) Espera a que el motor acepte CONSULTAS, no solo que abra el puerto
 #      (el 1433 abre antes de que termine la recuperación).
 #   3) Chequea las TABLAS y la semilla, no solo la base: si la carga se
 #      cayó a mitad, el próximo up la repara en vez de salir en verde
 #      con la base rota.
-#   4) -b en cada sqlcmd: una sentencia fallida = código de error =
-#      servicio db-init en rojo, nunca "Listo" con errores adentro.
+#   4) -b en cada sqlcmd: una sentencia fallida = código de error = la carga
+#      falla en vez de decir "Listo" con errores adentro.
 # ==============================================================
 set -e
 
@@ -49,7 +49,7 @@ done
 
 if [ "$listo" -ne 1 ]; then
   echo "[init] ERROR: SQL Server no respondió tras 120 segundos." >&2
-  echo "[init]        Revisa MSSQL_SA_PASSWORD en .env y: docker compose logs mssql" >&2
+  echo "[init]        Revisa MSSQL_SA_PASSWORD en .env y: docker compose logs sqlserver" >&2
   exit 1
 fi
 
