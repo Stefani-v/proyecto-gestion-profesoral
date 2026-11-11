@@ -26,18 +26,18 @@ y el disparador. El servicio `db-init` debe terminar en verde.
 
 ## Verificación del motor (procedimientos y disparador)
 
-Se usa la contraseña que ya tiene el contenedor `mssql` en su entorno:
+Se usa la contraseña que ya tiene el contenedor `sqlserver` en su entorno:
 
 ```bash
-docker compose exec -T mssql sh -c "
-  /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa \
+docker compose exec -T sqlserver sh -c "
+  /opt/mssql-tools18/bin/sqlcmd -S 127.0.0.1 -U sa \
     -P \"\$MSSQL_SA_PASSWORD\" -C -d gestion_profesoral \
     -Q \"SET NOCOUNT ON; SELECT COUNT(*) FROM sys.procedures WHERE name LIKE 'sp[_]%';\"
 "
 # esperado: 80 (16 tablas × 5 verbos)
 
-docker compose exec -T mssql sh -c "
-  /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa \
+docker compose exec -T sqlserver sh -c "
+  /opt/mssql-tools18/bin/sqlcmd -S 127.0.0.1 -U sa \
     -P \"\$MSSQL_SA_PASSWORD\" -C -d gestion_profesoral \
     -Q \"SET NOCOUNT ON; SELECT name FROM sys.triggers WHERE name = 'trg_estudios_realizados_total';\"
 "
