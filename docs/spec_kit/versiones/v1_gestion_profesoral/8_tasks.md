@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # 8_tasks.md — v1: Gestión Profesoral
 
 Regla: no se avanza de fase con la anterior en rojo. Un commit por fase
@@ -112,8 +111,3 @@ escribe la decisión de estructura, y después se repite en las otras cuatro.
 - [ ] Quickstart completo corrido desde cero en máquina limpia
       (`docker compose down -v` y repetir todo).
 - [ ] Merge a `main` vía PR, tag `v1`, enlaces entregados.
-=======
-# Tareas v1
-- [x] Spec kit y script SQL
-- [ ] Desarrollo API y Frontend
->>>>>>> origin/rama-sofia

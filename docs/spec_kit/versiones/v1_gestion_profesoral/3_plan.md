@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # 3_plan.md — v1: Gestión Profesoral
 
 ## Stack confirmado
@@ -126,7 +125,3 @@ proyecto-gestion-profesoral/
 
 **Resultado del chequeo: PASA.** No se necesita enmendar la constitución
 ni corregir el plan.
-=======
-# Plan de Arquitectura � v1
-Estructura en capas: Controllers, Services, Repositories y Models.
->>>>>>> origin/rama-sofia

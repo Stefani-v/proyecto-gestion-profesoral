@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # 6_contracts.md — v1: Gestión Profesoral
 
 Convenciones globales:
@@ -420,7 +419,3 @@ la página (5). Si hubiera menos de 5 activos, `datos` trae los que haya y
 
 `GET /api/programas?limite=0`, `?limite=-1` o `?limite=101` → `422`, ya que
 `N` debe estar entre `1` y `100` inclusive (C6):
-=======
-# Contratos HTTP � v1
-Endpoints JSON para TipoDocumento y NivelAcademico.
->>>>>>> origin/rama-sofia
