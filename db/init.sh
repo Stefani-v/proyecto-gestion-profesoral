@@ -1,8 +1,9 @@
 #!/bin/bash
 # ==============================================================
 # Inicializador de SQL Server. SQL Server NO ejecuta los scripts que se le
-# monten: alguien tiene que conectarse y correrlos. El entrypoint del servicio
-# `sqlserver` lo invoca en cada arranque; es idempotente.
+# monten: alguien tiene que conectarse y correrlos. El servicio `db-init` del
+# docker-compose.yml lo invoca una sola vez, cuando `sqlserver` ya está sano;
+# es idempotente.
 # La contraseña llega por MSSQL_SA_PASSWORD, no está escrita aquí.
 #
 # Derivado del init de Stefania, con 4 arreglos acordados:
