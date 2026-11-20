@@ -23,12 +23,12 @@ SQLCMD=/opt/mssql-tools18/bin/sqlcmd
 SERVER=sqlserver
 DB=gestion_profesoral
 
-# Contrato de carga de este script: 19 tablas (19 tablas del modelo del
-# curso) y 218 filas de catálogo. Si el .sql cambia de escala, cambia aquí.
+# Contrato de carga de este script: 19 tablas del modelo del curso, 218
+# filas de catálogo, 80 procedimientos (16 entidades × 5 verbos) y el
+# disparador del contador. Si el .sql cambia de escala, cambia aquí.
 TABLAS_ESPERADAS=19
 CATALOGO_ESPERADO=218
-SP_V1_ESPERADOS=25
-SP_TOTAL_ESPERADOS=80
+SP_ESPERADOS=80
 TRIGGER_ESPERADO=1
 
 # Sin contraseña no hay nada que hacer: fallar aquí, con mensaje claro, es
@@ -128,16 +128,11 @@ TRG_FINAL=$($SQLCMD -S $SERVER -U sa -P "$PASSWORD" -C -h -1 -W -b -d $DB \
   -Q "SET NOCOUNT ON; SELECT COUNT(*) FROM sys.triggers WHERE name = 'trg_estudios_realizados_total'" 2>/dev/null || echo 0)
 
 if [ "$HAY_FINAL" -ne "$TABLAS_ESPERADAS" ] || [ "$FILAS_FINAL" -ne "$CATALOGO_ESPERADO" ] \
-   || [ "$SP_FINAL" -lt "$SP_V1_ESPERADOS" ] || [ "$TRG_FINAL" -lt "$TRIGGER_ESPERADO" ]; then
+   || [ "$SP_FINAL" -ne "$SP_ESPERADOS" ] || [ "$TRG_FINAL" -ne "$TRIGGER_ESPERADO" ]; then
   echo "[init] ERROR: carga incompleta (tablas=$HAY_FINAL/$TABLAS_ESPERADAS," >&2
-  echo "[init]        áreas=$FILAS_FINAL/$CATALOGO_ESPERADO, SPs=$SP_FINAL/$SP_V1_ESPERADOS," >&2
+  echo "[init]        áreas=$FILAS_FINAL/$CATALOGO_ESPERADO, SPs=$SP_FINAL/$SP_ESPERADOS," >&2
   echo "[init]        trigger=$TRG_FINAL/$TRIGGER_ESPERADO)." >&2
   exit 1
-fi
-
-if [ "$SP_FINAL" -lt "$SP_TOTAL_ESPERADOS" ]; then
-  echo "[init] Aviso: hay $SP_FINAL SPs; el contrato de la v2 espera $SP_TOTAL_ESPERADOS."
-  echo "[init]        Faltan los bloques sp_*.sql de las tablas aún no entregadas."
 fi
 
 echo "[init] Listo: $HAY_FINAL tablas, $FILAS_FINAL áreas, $SP_FINAL procedimientos, trigger=$TRG_FINAL."

@@ -177,13 +177,15 @@ correr el script nuevo. La base de la v2 se carga desde cero.
 Con borrado lógico, la base no impide retirar un padre que todavía tiene
 hijos activos. Es una regla de negocio y se decide aquí:
 
-- Antes de ejecutar `sp_eliminar_docente`, el servicio comprueba si hay
-  filas activas en `estudios_realizados`, `evaluacion_docente`,
-  `experiecia`, `reconocimiento` o en las tablas puente que lo referencian
+- `sp_eliminar_docente` comprueba si hay filas activas en
+  `estudios_realizados`, `evaluacion_docente`, `experiecia`,
+  `reconocimiento` o en las tablas puente que lo referencian
   (`docente_departamento`, `intereses_futuros`, `red_docente`). Si hay al
-  menos una, responde **409** con un mensaje en castellano.
-- Antes de ejecutar `sp_eliminar_estudios_realizados`, comprueba
-  `apoyo_profesoral`, `beca` y `estudio_ac`.
+  menos una, lanza `THROW 50000` con un mensaje en castellano; el middleware
+  lo traduce a **409**. El servicio delega en el procedimiento, sin borrado
+  en cascada.
+- `sp_eliminar_estudios_realizados` comprueba `apoyo_profesoral`, `beca` y
+  `estudio_ac` con la misma regla.
 - La misma regla aplica a los maestros de la v1 cuando tienen asociaciones
   activas de la v2: `programa` con `docente_departamento`, `red` con
   `red_docente`, `termino_clave` con `intereses_futuros` y
@@ -295,11 +297,12 @@ El `409` usa el sobre `{error: "conflicto", mensaje: "..."}` del Artículo
 9. Los mensajes son en castellano y no mencionan nombres de tablas,
 columnas ni errores del motor.
 
-Cuando la regla se puede comprobar antes de tocar la base (por ejemplo,
-retirar un maestro con detalle activo), el **servicio** lanza
-`ConflictoExcepcion`; cuando la detecta la base (FK inexistente, pareja
-duplicada), el middleware traduce el número. Las dos vías producen el
-mismo contrato.
+Cuando la regla depende de los datos que la base ya tiene (retirar un
+maestro con detalle activo, FK inexistente, pareja duplicada), el
+procedimiento lanza `THROW 50000` y el middleware traduce el número a 409.
+Cuando depende del contenido de la petición (fechas, campos obligatorios,
+`limite`), el servicio lanza `ValidacionExcepcion` o `ConflictoExcepcion`.
+Las dos vías producen el mismo sobre `{error, mensaje}`.
 
 ### C12 — Validaciones de campos y fechas
 

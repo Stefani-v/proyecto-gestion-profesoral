@@ -354,9 +354,6 @@ AS
 BEGIN
     SET NOCOUNT ON;
 
-    -- `docente.total_estudios` es una columna nueva del bloque de DDL de
-    -- docente (Sofía). Mientras ese bloque no esté consolidado, no hay
-    -- contador que recalcular: el disparador queda creado y listo.
     IF COL_LENGTH('docente', 'total_estudios') IS NULL
         RETURN;
 
@@ -367,14 +364,9 @@ BEGIN
     UNION
     SELECT DISTINCT docente FROM deleted WHERE docente IS NOT NULL;
 
-    -- SQL dinámico para que el disparador compile aunque `total_estudios`
-    -- todavía no exista; cuando el DDL de docente la agregue, empieza a
-    -- mantener el contador sin tocar este archivo.
-    DECLARE @sql NVARCHAR(MAX) = N'
-        UPDATE d
-        SET d.total_estudios = (SELECT COUNT(*) FROM estudios_realizados e WHERE e.docente = d.cedula AND e.activo = 1)
-        FROM docente d
-        INNER JOIN #afectados a ON d.cedula = a.cedula;';
-    EXEC sp_executesql @sql;
+    UPDATE d
+    SET d.total_estudios = (SELECT COUNT(*) FROM estudios_realizados e WHERE e.docente = d.cedula AND e.activo = 1)
+    FROM docente d
+    INNER JOIN #afectados a ON d.cedula = a.cedula;
 END
 GO

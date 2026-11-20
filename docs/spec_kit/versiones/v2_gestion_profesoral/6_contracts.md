@@ -550,7 +550,11 @@ no existe/está retirado.
 
 `201`; `422` por campo/fecha; `409` si el docente no existe/está retirado.
 
-### `PUT`, `PATCH`, `DELETE` por `{id}` → mismos códigos que los demás recursos.
+### `PUT /api/reconocimientos/{id}` → `200` / `404` / `409` / `422`
+
+### `PATCH /api/reconocimientos/{id}` → `200` / `404` / `409` / `422`
+
+### `DELETE /api/reconocimientos/{id}` → `204` / `404`
 
 ---
 
@@ -597,7 +601,11 @@ no existe/está retirado.
 `201`; `422` si `fechaFin < fechaInicio`; `409` si el docente no
 existe/está retirado.
 
-### `PUT`, `PATCH`, `DELETE` por `{id}` → mismos códigos que los demás recursos.
+### `PUT /api/experiencias/{id}` → `200` / `404` / `409` / `422`
+
+### `PATCH /api/experiencias/{id}` → `200` / `404` / `409` / `422`
+
+### `DELETE /api/experiencias/{id}` → `204` / `404`
 
 ---
 
@@ -899,7 +907,11 @@ Mismas reglas que `apoyos-profesorales`: `201` si es nueva, `200` si
 reactiva una inactiva, `409` si ya hay una activa o si el estudio no
 existe/está retirado, `422` por campo o `fechaFin < fechaInicio`.
 
-### `PUT`, `PATCH`, `DELETE` por `{estudios}` → mismos códigos.
+### `PUT /api/becas/{estudios}` → `200` / `404` / `409` / `422`
+
+### `PATCH /api/becas/{estudios}` → `200` / `404` / `409` / `422`
+
+### `DELETE /api/becas/{estudios}` → `204` / `404`
 
 ---
 

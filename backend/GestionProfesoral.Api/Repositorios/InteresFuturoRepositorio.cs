@@ -27,6 +27,11 @@ namespace GestionProfesoral.Api.Repositorios
             return (total, datos.ToList());
         }
 
+        public async Task<InteresFuturo?> ConsultarAsync(int docente, string terminoClave)
+        {
+            return await ObtenerAsync(docente, terminoClave);
+        }
+
         public async Task<bool> ExisteParejaAsync(int docente, string terminoClave)
         {
             return await ObtenerAsync(docente, terminoClave) is not null;

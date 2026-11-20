@@ -34,12 +34,19 @@ export function VistaRecurso({ def }: Props) {
     void listado.cargar();
   }
 
+  function sinSoloLectura(registro: Registro): Registro {
+    const limpio = { ...registro };
+    delete limpio.activo;
+    delete limpio.totalEstudios;
+    return limpio;
+  }
+
   async function guardar(cuerpo: Registro) {
     if (modo === "editar" && editando) {
       const clave = construirRutaClave(def, editando);
-      await reemplazar(def, clave, { ...editando, ...cuerpo });
+      await reemplazar(def, clave, sinSoloLectura({ ...editando, ...cuerpo }));
     } else {
-      await crear(def, cuerpo);
+      await crear(def, sinSoloLectura(cuerpo));
     }
   }
 

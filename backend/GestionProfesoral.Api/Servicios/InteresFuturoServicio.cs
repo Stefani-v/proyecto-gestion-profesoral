@@ -25,6 +25,13 @@ namespace GestionProfesoral.Api.Servicios
             };
         }
 
+        public async Task<InteresFuturo> ConsultarAsync(int docente, string terminoClave)
+        {
+            var encontrado = await _repositorio.ConsultarAsync(docente, terminoClave);
+            if (encontrado is null) throw new NoEncontradoExcepcion("Interés futuro no encontrado.");
+            return encontrado;
+        }
+
         public async Task<InteresFuturo> CrearAsync(InteresFuturo interes)
         {
             if (string.IsNullOrWhiteSpace(interes.TerminoClave)) throw new ValidacionExcepcion("terminoClave es obligatorio.");
