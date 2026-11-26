@@ -1,3 +1,4 @@
+using GestionProfesoral.Api.Atributos;
 using GestionProfesoral.Api.Modelos;
 using GestionProfesoral.Api.Peticiones;
 using GestionProfesoral.Api.Servicios;
@@ -10,6 +11,7 @@ namespace GestionProfesoral.Api.Controllers;
 // responde 405 Method Not Allowed (6_contracts.md, sección 11).
 [ApiController]
 [Route("api/estudios-area")]
+[RequierePermiso("interfaz.estudios-realizados")]
 public class EstudiosAreaController : ControllerBase
 {
     private readonly IEstudioAcServicio _servicio;

@@ -44,6 +44,7 @@ services:
       - "8036:8080"
     environment:
       ConnectionStrings__GestionProfesoral: "Server=sqlserver,1433;Database=gestion_profesoral;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True"
+      JWT_CLAVE: ${JWT_CLAVE}
       ASPNETCORE_URLS: "http://+:8080"
       ASPNETCORE_ENVIRONMENT: "Development"
     depends_on:

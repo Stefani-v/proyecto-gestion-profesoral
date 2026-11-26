@@ -1,3 +1,4 @@
+using GestionProfesoral.Api.Atributos;
 using Microsoft.AspNetCore.Mvc;
 using GestionProfesoral.Api.Modelos;
 using GestionProfesoral.Api.Servicios;
@@ -6,6 +7,7 @@ namespace GestionProfesoral.Api.Controllers
 {
     [ApiController]
     [Route("api/redes-docente")]
+[RequierePermiso("interfaz.redes-docente")]
     public class RedesDocenteController : ControllerBase
     {
         private readonly IServicioRedDocente _servicio;

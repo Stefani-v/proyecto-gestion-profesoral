@@ -1,3 +1,4 @@
+using GestionProfesoral.Api.Atributos;
 using GestionProfesoral.Api.Modelos;
 using GestionProfesoral.Api.Peticiones;
 using GestionProfesoral.Api.Servicios;
@@ -17,6 +18,7 @@ namespace GestionProfesoral.Api.Controllers;
 // ManejadorErroresMiddleware (422/404/409/500 con el sobre del Artículo 9).
 [ApiController]                     // activa la validación del body → 422 vía Program.cs
 [Route("api/terminos-clave")]       // la ruta exacta que fija 6_contracts.md §2
+[RequierePermiso("interfaz.terminos-clave")]
 public class TerminosClaveController : ControllerBase
 {
     // El servicio llega por inyección de dependencias como INTERFAZ: este

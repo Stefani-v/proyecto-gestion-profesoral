@@ -1,3 +1,4 @@
+using GestionProfesoral.Api.Atributos;
 using GestionProfesoral.Api.Modelos;
 using GestionProfesoral.Api.Peticiones;
 using GestionProfesoral.Api.Servicios;
@@ -10,6 +11,7 @@ namespace GestionProfesoral.Api.Controllers;
 // ManejadorErroresMiddleware (404/409/422/500).
 [ApiController]
 [Route("api/estudios-realizados")]
+[RequierePermiso("interfaz.estudios-realizados")]
 public class EstudiosRealizadosController : ControllerBase
 {
     private readonly IEstudioRealizadoServicio _servicio;

@@ -1,3 +1,4 @@
+using GestionProfesoral.Api.Atributos;
 using Microsoft.AspNetCore.Mvc;
 using GestionProfesoral.Api.Modelos;
 using GestionProfesoral.Api.Servicios;
@@ -6,6 +7,7 @@ namespace GestionProfesoral.Api.Controllers
 {
     [ApiController]
     [Route("api/reconocimientos")]
+[RequierePermiso("interfaz.reconocimientos")]
     public class ReconocimientosController : ControllerBase
     {
         private readonly IServicioReconocimiento _servicio;

@@ -1,3 +1,4 @@
+using GestionProfesoral.Api.Atributos;
 using GestionProfesoral.Api.Excepciones;
 using GestionProfesoral.Api.Servicios;
 using Microsoft.AspNetCore.Mvc;
@@ -6,6 +7,7 @@ namespace GestionProfesoral.Api.Controllers
 {
     [ApiController]
     [Route("api/opciones")]
+[SoloAutenticado]
     public class OpcionesController : ControllerBase
     {
         private readonly IOpcionesServicio _servicio;

@@ -199,3 +199,45 @@ hashes son `$2b$` de 60 caracteres; `sp_verificar_acceso_ruta` devolvió
 probados; y las cinco rutas de error (`409` de rol repetido, de último
 administrador en tres procedimientos y de ruta inventada) lanzaron
 `THROW 50000` sin dejar cambios.
+
+### 2026-11-27 — Fase B: sesión, token y middleware (tareas 4 a 9)
+
+Modalidad: IDE agéntico
+
+Documentos leídos: `2_spec.md` (C4, C5, C14), `3_plan.md`, `6_contracts.md`,
+`7_quickstart.md`, `backend/GestionProfesoral.Api/Program.cs`,
+`backend/GestionProfesoral.Api/Controllers/AreasController.cs`,
+`backend/.../Repositorios/SqlConnectionFactory.cs`.
+
+Prompt:
+
+```text
+sigamos
+```
+
+Resultado: se agregaron los paquetes `BCrypt.Net-Next 4.0.3` y
+`Microsoft.AspNetCore.Authentication.JwtBearer 10.0.0`; `ConfiguracionJwt`,
+`TokenServicio` (HS256, 120 min, sin roles ni permisos en el token),
+`AutenticacionServicio` (hash señuelo para usuarios inexistentes),
+`AccesoServicio` (`sp_verificar_acceso_ruta` en vivo), `LoginController`,
+`YoController`, `ControlAccesoMiddleware` (deny by default) y la validación
+de arranque por reflexión. Los 17 controladores de la v1/v2 recibieron su
+atributo (`[RequierePermiso]` o `[SoloAutenticado]`). `docker-compose.yml`
+pasó a inyectar `JWT_CLAVE`.
+
+Qué salió mal:
+
+1. `BCrypt.HashPassword` no existe: el paquete expone `BCrypt.Net.BCrypt`.
+2. `YoRespuesta` y `LoginToken` no se encontraban por falta de `using
+   GestionProfesoral.Api.Modelos` en las interfaces.
+3. `[AllowAnonymous]` en `LoginController` requería `using
+   Microsoft.AspNetCore.Authorization`.
+4. El token salía con `nbf` y `aud`/`iss` duplicados porque se agregaban a
+   mano además de los parámetros del constructor. Se dejó solo `sub`,
+   `unique_name` e `iat` a mano; el constructor agrega `iss`, `aud` y `exp`.
+
+Verificación: `dotnet build` sin errores; barrido de 17 rutas: todas dan
+`401` sin token y `200`/`204` con el token de `admin`; el token decodificado
+tiene exactamente `sub`, `unique_name`, `iss`, `aud`, `iat`, `exp` y dura
+120 minutos; `gestor` accede a `/api/docentes` y `/api/opciones` pero no
+a `/api/usuarios` (404 porque esa pantalla es Fase D).

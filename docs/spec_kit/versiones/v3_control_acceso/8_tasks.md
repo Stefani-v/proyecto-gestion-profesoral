@@ -52,13 +52,13 @@ ver el código de estado esperado.
 
 ### Fase B — sesión
 
-4. **Token**
+4. [x] **Token**
    - `OpcionesJwt` + `TokenServicio`: HS256, `sub`, `unique_name`, `iss`,
      `aud`, `iat`, `exp`; sin roles ni datos privados.
    - Verificar: pegar el token en un decodificador muestra solo esos
      campos, y `expiraEn` está 120 minutos después de `iat`.
 
-5. **Login**
+5. [x] **Login**
    - `AutenticacionServicio`, `AutenticacionRepositorio` y
      `LoginController` con `[AllowAnonymous]`.
    - Hash señuelo para usuarios inexistentes; mismo `401` para los tres
@@ -66,26 +66,26 @@ ver el código de estado esperado.
    - Verificar: `200`, `401` (clave mala, usuario inexistente, inactivo) y
      `422` (campo faltante).
 
-6. **Validación del token**
+6. [x] **Validación del token**
    - `UseAuthentication` con `JwtBearer`, `ClockSkew = 0`, emisor y
      audiencia.
    - Verificar: token alterado, token vencido y token firmado con otra clave
      → `401`.
 
-7. **Declaración de acceso en los controladores**
+7. [x] **Declaración de acceso en los controladores**
    - Agregar `[RequierePermiso]` a los 17 controladores de la v1 y la v2
      según C5; `[SoloAutenticado]` a `OpcionesController` y `YoController`.
    - Verificar: `GET /api/docentes` sin token → `401`; con `gestor` →
      `200`/`204`.
 
-8. **Middleware y cierre por defecto**
+8. [x] **Middleware y cierre por defecto**
    - `ControlAccesoMiddleware` + `AccesoServicio` + `GET /api/yo`.
    - Validación de arranque: si un controlador no declara acceso, la API no
      inicia.
    - Verificar: quitar temporalmente un atributo y confirmar que el
      contenedor no arranca; devolverlo y confirmar que arranca.
 
-9. **Barrido de acceso**
+9. [x] **Barrido de acceso**
    - Probar una ruta de cada controlador sin token (`401`) y con `gestor`
      donde corresponda (`200` o `403`).
    - Verificar: `gestor` recibe `403` en `/api/usuarios`, `/api/roles` y

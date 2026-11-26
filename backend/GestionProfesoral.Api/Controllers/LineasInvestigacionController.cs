@@ -1,3 +1,4 @@
+using GestionProfesoral.Api.Atributos;
 using GestionProfesoral.Api.Modelos;
 using GestionProfesoral.Api.Peticiones;
 using GestionProfesoral.Api.Servicios;
@@ -18,6 +19,7 @@ namespace GestionProfesoral.Api.Controllers;
 // ManejadorErroresMiddleware (422/404/500 con el sobre del Artículo 9).
 [ApiController]                          // activa la validación del body → 422 vía Program.cs
 [Route("api/lineas-investigacion")]      // la ruta exacta que fija 6_contracts.md §3
+[RequierePermiso("interfaz.lineas-investigacion")]
 public class LineasInvestigacionController : ControllerBase
 {
     // El servicio llega por inyección de dependencias como INTERFAZ: este

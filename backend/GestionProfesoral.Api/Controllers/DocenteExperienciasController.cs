@@ -1,3 +1,4 @@
+using GestionProfesoral.Api.Atributos;
 using GestionProfesoral.Api.Modelos;
 using GestionProfesoral.Api.Peticiones;
 using GestionProfesoral.Api.Servicios;
@@ -12,6 +13,7 @@ namespace GestionProfesoral.Api.Controllers;
 // El `docente` de cada fila es SIEMPRE el de la URL; no se acepta en el body.
 [ApiController]
 [Route("api/docentes/{cedula:int}/experiencias")]
+[RequierePermiso("interfaz.docentes")]
 public class DocenteExperienciasController : ControllerBase
 {
     private readonly IServicioExperiencia _servicio;

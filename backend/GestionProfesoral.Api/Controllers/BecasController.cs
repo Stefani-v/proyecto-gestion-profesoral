@@ -1,3 +1,4 @@
+using GestionProfesoral.Api.Atributos;
 using GestionProfesoral.Api.Modelos;
 using GestionProfesoral.Api.Peticiones;
 using GestionProfesoral.Api.Repositorios;
@@ -9,6 +10,7 @@ namespace GestionProfesoral.Api.Controllers;
 // Endpoints de `beca` (relación uno a uno con estudios).
 [ApiController]
 [Route("api/becas")]
+[RequierePermiso("interfaz.estudios-realizados")]
 public class BecasController : ControllerBase
 {
     private readonly IBecaServicio _servicio;

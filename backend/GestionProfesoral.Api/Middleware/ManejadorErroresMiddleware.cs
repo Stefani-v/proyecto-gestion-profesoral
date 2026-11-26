@@ -37,6 +37,16 @@ public class ManejadorErroresMiddleware
             await Responder(contexto, StatusCodes.Status422UnprocessableEntity,
                 new ErrorResponse { Error = "validacion", Detalles = excepcion.Detalles });
         }
+        catch (NoAutenticadoExcepcion excepcion)
+        {
+            // 401: credenciales o token inválidos.
+            if (!contexto.Response.HasStarted)
+            {
+                contexto.Response.Headers["WWW-Authenticate"] = "Bearer";
+            }
+            await Responder(contexto, StatusCodes.Status401Unauthorized,
+                new ErrorResponse { Error = "no_autenticado", Mensaje = excepcion.Message });
+        }
         catch (NoEncontradoExcepcion excepcion)
         {
             // 404: no existe o está retirado

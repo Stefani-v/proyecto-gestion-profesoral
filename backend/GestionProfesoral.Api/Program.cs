@@ -1,10 +1,14 @@
 using System.Data;
+using System.Text;
 using Dapper;
+using GestionProfesoral.Api.Atributos;
 using GestionProfesoral.Api.Middleware;
 using GestionProfesoral.Api.Modelos;
 using GestionProfesoral.Api.Repositorios;
 using GestionProfesoral.Api.Servicios;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.IdentityModel.Tokens;
 
 // Punto de entrada de la API.
 // Artículo 3: este archivo es el ÚNICO que conoce las clases concretas;
@@ -85,6 +89,24 @@ builder.Services.AddScoped<IEstudioAcServicio, EstudioAcServicio>();
 // Opciones para desplegables: reutiliza los listados existentes, sin SP nuevos.
 builder.Services.AddScoped<IOpcionesServicio, OpcionesServicio>();
 
+// v3 — control de acceso: login, token, sesión y autorización.
+builder.Services.AddScoped<IAutenticacionRepositorio, AutenticacionRepositorio>();
+builder.Services.AddScoped<IAutenticacionServicio, AutenticacionServicio>();
+builder.Services.AddScoped<IAccesoRepositorio, AccesoRepositorio>();
+builder.Services.AddScoped<IAccesoServicio, AccesoServicio>();
+
+// Configuración y emisión del JWT: la clave llega por entorno (JWT_CLAVE).
+string? claveJwt = builder.Configuration["JWT_CLAVE"] ?? Environment.GetEnvironmentVariable("JWT_CLAVE");
+if (string.IsNullOrWhiteSpace(claveJwt) || claveJwt.Length < 32)
+{
+    throw new InvalidOperationException(
+        "Falta JWT_CLAVE o tiene menos de 32 caracteres. " +
+        "Configúrala en la variable de entorno JWT_CLAVE (ver .env.example).");
+}
+var configuracionJwt = new ConfiguracionJwt { Clave = claveJwt };
+builder.Services.AddSingleton(configuracionJwt);
+builder.Services.AddSingleton<ITokenServicio, TokenServicio>();
+
 
 // ---------- CORS ----------
 // El frontend (React en el puerto 8034) llama a la API desde el navegador;
@@ -150,6 +172,24 @@ builder.Services.Configure<ApiBehaviorOptions>(opciones =>
     };
 });
 
+// ---------- Autenticación JWT (v3) ----------
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(opciones =>
+    {
+        opciones.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = configuracionJwt.Emisor,
+            ValidateAudience = true,
+            ValidAudience = configuracionJwt.Audiencia,
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuracionJwt.Clave)),
+            ValidateLifetime = true,
+            ClockSkew = TimeSpan.Zero
+        };
+    });
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 // Resolvemos la fábrica de conexiones YA, en el arranque: si falta la cadena de
@@ -169,17 +209,81 @@ app.UseSwagger();
 app.UseSwaggerUI();
 
 app.UseCors("Frontend");    // el frontend tiene permiso; cualquier otro origen, no
+
+// v3: autenticación y autorización. El middleware de acceso va DESPUÉS de
+// la autenticación, para que contexto.User ya esté poblado.
+app.UseAuthentication();
+app.UseMiddleware<ControlAccesoMiddleware>();
+
 app.MapControllers();
 
 // Diagnóstico en la raíz "/" (Artículo 9 de la constitución).
 app.MapGet("/", () => Results.Json(new
 {
     servicio = "API Gestión Profesoral",
-    version = "v1",
+    version = "v3",
     documentacion = "/swagger"
 }));
 
+// v3: validación de arranque — todo controlador bajo /api/ debe declarar
+// acceso. Si falta uno, la API no inicia (criterio 6 + deny by default).
+ValidarDeclaracionDeAcceso();
+
 app.Run();
+
+// Valida, por reflexión, que cada acción HTTP de cada controlador declare
+// [RequierePermiso], [SoloAutenticado] o [AllowAnonymous]. Sin declaración,
+// la API se detiene aquí con un mensaje claro.
+void ValidarDeclaracionDeAcceso()
+{
+    var ensamblado = typeof(Program).Assembly;
+    var controladores = ensamblado.GetTypes()
+        .Where(t => t.IsClass && !t.IsAbstract
+                    && t.Name.EndsWith("Controller", StringComparison.Ordinal)
+                    && typeof(ControllerBase).IsAssignableFrom(t));
+
+    foreach (var controlador in controladores)
+    {
+        var metodos = controlador.GetMethods(
+            System.Reflection.BindingFlags.Public
+            | System.Reflection.BindingFlags.Instance
+            | System.Reflection.BindingFlags.DeclaredOnly);
+
+        foreach (var metodo in metodos)
+        {
+            if (metodo.IsSpecialName)
+            {
+                continue;
+            }
+
+            bool esAccion = metodo.GetCustomAttributes(true).Any(a =>
+                a.GetType().Name.StartsWith("Http", StringComparison.Ordinal)
+                && a.GetType().Name.EndsWith("Attribute", StringComparison.Ordinal));
+
+            if (!esAccion)
+            {
+                continue;
+            }
+
+            bool tieneEnMetodo = metodo.GetCustomAttributes(true).Any(a =>
+                a is RequierePermisoAttribute
+                || a is SoloAutenticadoAttribute
+                || a.GetType() == typeof(Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute));
+
+            bool tieneEnClase = controlador.GetCustomAttributes(true).Any(a =>
+                a is RequierePermisoAttribute
+                || a is SoloAutenticadoAttribute
+                || a.GetType() == typeof(Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute));
+
+            if (!tieneEnMetodo && !tieneEnClase)
+            {
+                throw new InvalidOperationException(
+                    $"El controlador {controlador.Name}.{metodo.Name} no declara " +
+                    "[RequierePermiso], [SoloAutenticado] ni [AllowAnonymous].");
+            }
+        }
+    }
+}
 
 
 // Manejador DateOnly de Dapper — declarado DESPUÉS de app.Run() porque en

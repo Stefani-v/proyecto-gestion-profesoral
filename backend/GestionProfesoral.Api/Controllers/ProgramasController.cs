@@ -1,3 +1,4 @@
+using GestionProfesoral.Api.Atributos;
 using GestionProfesoral.Api.Modelos;
 using GestionProfesoral.Api.Peticiones;
 using GestionProfesoral.Api.Servicios;
@@ -14,6 +15,7 @@ namespace GestionProfesoral.Api.Controllers;
 // de errores del Artículo 9.
 [ApiController]                     // activa la validación del body → 422 vía Program.cs
 [Route("api/programas")]            // la ruta exacta que fija 6_contracts.md
+[RequierePermiso("interfaz.programas")]
 public class ProgramasController : ControllerBase
 {
     // La capa de negocio, siempre como INTERFAZ (nunca la clase concreta).
