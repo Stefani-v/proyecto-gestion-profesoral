@@ -152,3 +152,50 @@ el prompt real, el resultado, qué salió mal y la corrección. Como mínimo se
 esperan entradas para: esquema y semilla, procedimientos de acceso, login y
 token, middleware y atributos, regresión autenticada, CRUD de usuarios,
 CRUD de roles y permisos, pantallas y cierre.
+
+### 2026-11-26 — Fase A: esquema, semilla y procedimientos (tareas 1 a 3)
+
+Modalidad: IDE agéntico
+
+Documentos leídos: `2_spec.md` (C3, C6, C7, C8), `5_data_model.md`,
+`6_contracts.md`, `7_quickstart.md`, `db/gestion_profesoral.sql`,
+`db/init.sh`, `db/sp_v2_restantes.sql`, `docker-compose.yml`.
+
+Prompt:
+
+```text
+si, arranca con la fase A
+```
+
+Resultado: se agregaron `ruta`, `rutarol` y `rol_usuario.activo`; la
+semilla de 15 rutas, 2 roles, 2 usuarios con hash bcrypt y 28 parejas
+rol-ruta; los 18 procedimientos en `db/sp_v3_acceso.sql`; y el contrato de
+`db/init.sh` quedó en 21 tablas y 98 procedimientos. Ciclo `down -v` y
+`db-init` en verde.
+
+Qué salió mal:
+
+1. `sp_listar_usuarios` usaba el método XML `.value()` y falló al ejecutarse
+   con `Msg 1934 ... QUOTED_IDENTIFIER`. El procedimiento se había creado
+   desde `sqlcmd`, que trae `QUOTED_IDENTIFIER OFF`.
+2. El contrato de `init.sh` solo avisaba si faltaban procedimientos; con la
+   v3 incompleta el `db-init` igual terminaba en verde.
+3. El bloque de verificación del quickstart expandía `$MSSQL_SA_PASSWORD`
+   en el shell del host, donde la variable no existe.
+
+Corrección:
+
+1. `SET ANSI_NULLS ON` y `SET QUOTED_IDENTIFIER ON` al inicio de
+   `sp_v3_acceso.sql`, antes del primer `CREATE OR ALTER`.
+2. `SP_TOTAL_ESPERADOS=98` pasó a ser fatal, junto con los conteos de
+   rutas, usuarios, parejas y hashes.
+3. La verificación se ejecuta con `bash -c` dentro del contenedor, que es
+   donde vive la variable.
+
+Verificación: `db-init` desde cero reportó `21 tablas, 218 áreas, 98
+procedimientos, trigger=1, rutas=15, usuarios=2, rutarol=28`; los dos
+hashes son `$2b$` de 60 caracteres; `sp_verificar_acceso_ruta` devolvió
+`permitido`, `sin_permiso`, `inactivo` y `desconocido` en los cuatro casos
+probados; y las cinco rutas de error (`409` de rol repetido, de último
+administrador en tres procedimientos y de ruta inventada) lanzaron
+`THROW 50000` sin dejar cambios.

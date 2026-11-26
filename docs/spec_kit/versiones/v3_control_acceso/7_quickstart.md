@@ -43,20 +43,23 @@ Espera ~30 segundos. El servicio `db-init` debe terminar en verde. Si
 Se usa la contraseña que ya tiene el contenedor `sqlserver` en su entorno.
 
 ```bash
-docker compose exec -T sqlserver /opt/mssql-tools18/bin/sqlcmd \
-  -S 127.0.0.1 -U sa -P "$MSSQL_SA_PASSWORD" -C -d gestion_profesoral -Q "
-    SET NOCOUNT ON;
-    SELECT COUNT(*) AS tablas FROM sys.tables;
-    SELECT COUNT(*) AS procedimientos FROM sys.procedures WHERE name LIKE 'sp[_]%';
-    SELECT COUNT(*) AS rutas FROM ruta WHERE activo = 1;
-    SELECT COUNT(*) AS usuarios FROM usuario WHERE activo = 1;
-    SELECT username, LEFT(password, 4) AS prefijo FROM usuario ORDER BY id;
-  "
+docker compose exec -T sqlserver bash -c '
+  /opt/mssql-tools18/bin/sqlcmd -S 127.0.0.1 -U sa \
+    -P "$MSSQL_SA_PASSWORD" -C -d gestion_profesoral -Q "
+      SET NOCOUNT ON;
+      SELECT COUNT(*) AS tablas FROM sys.tables;
+      SELECT COUNT(*) AS procedimientos FROM sys.procedures;
+      SELECT COUNT(*) AS rutas FROM ruta WHERE activo = 1;
+      SELECT COUNT(*) AS usuarios FROM usuario WHERE activo = 1;
+      SELECT username, LEFT(password, 4) AS prefijo FROM usuario ORDER BY id;
+    "
+'
 ```
 
-`docker compose exec` ejecuta dentro del contenedor, donde
-`MSSQL_SA_PASSWORD` ya está definida; por eso el valor no se escribe en el
-comando.
+La variable se expande **dentro** del contenedor, donde
+`MSSQL_SA_PASSWORD` ya está definida; el shell del host no necesita
+tenerla. La base solo tiene procedimientos del proyecto, por eso
+`sys.procedures` cuenta los 98 sin filtrar por nombre.
 
 Esperado:
 

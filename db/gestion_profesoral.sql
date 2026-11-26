@@ -15,7 +15,7 @@
 --      reales del catálogo ('1A01'), clave natural que asigna quien
 --      registra (2_spec.md C2). Arrastra a intereses_futuros y a
 --      estudio_ac, que la referencian.                             [C2]
---   3. Las 19 tablas llevan 'activo BIT NOT NULL DEFAULT 1': el borrado
+--   3. Todas las tablas llevan 'activo BIT NOT NULL DEFAULT 1': el borrado
 --      es LÓGICO (Artículo 4).                                     [C3]
 --   4. Se corrigen erratas de digitación de la fuente: 'Cienias Naturales'
 --      -> 'Ciencias Naturales' (48 filas), 'Bologia' -> 'Biología',
@@ -24,14 +24,16 @@
 --      'proteínas', 'encimas' -> 'enzimas', 'Histora' -> 'Historia' y
 --      'visules' -> 'visuales'.                                     [C4]
 --
--- Las 19 tablas se crean COMPLETAS aunque la v1 solo use 5: la base es
+-- Las 21 tablas se crean COMPLETAS aunque la v1 solo use 5: la base es
 -- infraestructura dada (Artículo 6).
 --
--- Datos: solo area_conocimiento (218 filas). programa NO se siembra
--- aunque el Excel tenga 191 filas: el Excel no trae las columnas
--- obligatorias de la spec (nivel, tipo, fecha_inicio, ciudad, facultad).
--- Rellenarlas sería inventar datos. La v1 arranca con su tabla vacía, y
--- su smoke test empieza por el 204 del listado vacío.              [C5]
+-- Datos: area_conocimiento (218 filas) y, desde la v3, la semilla del
+-- control de acceso: 15 rutas, 2 roles, 2 usuarios con hash bcrypt y
+-- 28 filas de rutarol. programa NO se siembra aunque el Excel tenga 191
+-- filas: el Excel no trae las columnas obligatorias de la spec (nivel,
+-- tipo, fecha_inicio, ciudad, facultad). Rellenarlas sería inventar
+-- datos. La v1 arranca con su tabla vacía, y su smoke test empieza por
+-- el 204 del listado vacío.                                       [C5]
 -- ============================================================
 
 USE gestion_profesoral;
@@ -40,6 +42,8 @@ GO
 -- ============================================================
 -- LIMPIEZA (en orden inverso al de creación, por las claves foráneas)
 -- ============================================================
+IF OBJECT_ID('rutarol', 'U') IS NOT NULL DROP TABLE rutarol;
+IF OBJECT_ID('ruta', 'U') IS NOT NULL DROP TABLE ruta;
 IF OBJECT_ID('rol_usuario', 'U') IS NOT NULL DROP TABLE rol_usuario;
 IF OBJECT_ID('usuario', 'U') IS NOT NULL DROP TABLE usuario;
 IF OBJECT_ID('rol', 'U') IS NOT NULL DROP TABLE rol;
@@ -278,6 +282,17 @@ CREATE TABLE rol (
     fecha_creacion DATETIME DEFAULT GETDATE()
 );
 
+-- Tabla: ruta (v3)
+-- Catálogo de interfaces protegibles. Es el permiso: 'interfaz.docentes'.
+-- Se siembra por script y solo se lee por API (2_spec.md C12).
+CREATE TABLE ruta (
+    id INT IDENTITY(1,1) NOT NULL,
+    clave VARCHAR(100) NOT NULL UNIQUE,
+    descripcion VARCHAR(200) NULL,
+    activo BIT NOT NULL DEFAULT 1,
+    PRIMARY KEY (id)
+);
+
 -- Tabla: usuario
 CREATE TABLE usuario (
     id INT IDENTITY(1,1) PRIMARY KEY,
@@ -291,12 +306,27 @@ CREATE TABLE usuario (
 );
 
 -- Tabla: rol_usuario
+-- 'activo' entra en la v3: quitar un rol es lógico y reasignarlo lo
+-- reactiva (2_spec.md C8).
 CREATE TABLE rol_usuario (
     usuario_id INT NOT NULL,
     rol_id INT NOT NULL,
+    activo BIT NOT NULL DEFAULT 1,
     PRIMARY KEY (usuario_id, rol_id),
     FOREIGN KEY (usuario_id) REFERENCES usuario(id) ON DELETE CASCADE,
     FOREIGN KEY (rol_id) REFERENCES rol(id) ON DELETE CASCADE
+);
+
+-- Tabla: rutarol (v3)
+-- Puente rol ↔ permiso, también con borrado lógico. Sin ON DELETE CASCADE:
+-- la v3 no borra filas físicamente (Artículo 4).
+CREATE TABLE rutarol (
+    rol_id INT NOT NULL,
+    ruta_id INT NOT NULL,
+    activo BIT NOT NULL DEFAULT 1,
+    PRIMARY KEY (rol_id, ruta_id),
+    FOREIGN KEY (rol_id) REFERENCES rol(id),
+    FOREIGN KEY (ruta_id) REFERENCES ruta(id)
 );
 GO
 
@@ -532,8 +562,73 @@ GO
 -- en este ejercicio. La v1 arranca con `programa` vacía de propósito.
 
 -- ============================================================
+-- SEMILLA DE CONTROL DE ACCESO (v3)
+-- ============================================================
+-- Los hashes son bcrypt (costo 11) de las claves de demostración:
+--   admin  / Admin123!
+--   gestor / Gestor123!
+-- Los hashes son distintos aunque las claves fueran iguales: el salt es
+-- por fila. Las claves en claro no existen en la base (2_spec.md C3).
+
+INSERT INTO rol (nombre, descripcion, activo) VALUES
+    ('administrador', 'Acceso completo al sistema', 1),
+    ('gestor', 'Gestión académica sin administración de acceso', 1);
+
+INSERT INTO ruta (clave, descripcion, activo) VALUES
+    ('interfaz.areas-conocimiento', 'Catálogo de áreas de conocimiento', 1),
+    ('interfaz.terminos-clave', 'Catálogo de términos clave', 1),
+    ('interfaz.lineas-investigacion', 'Catálogo de líneas de investigación', 1),
+    ('interfaz.programas', 'Catálogo de programas académicos', 1),
+    ('interfaz.redes', 'Catálogo de redes académicas', 1),
+    ('interfaz.docentes', 'Docentes y su detalle', 1),
+    ('interfaz.vinculaciones-docente', 'Vinculaciones docente-programa', 1),
+    ('interfaz.intereses-futuros', 'Intereses futuros del docente', 1),
+    ('interfaz.evaluaciones-docente', 'Evaluaciones del docente', 1),
+    ('interfaz.reconocimientos', 'Reconocimientos del docente', 1),
+    ('interfaz.experiencias', 'Experiencias del docente', 1),
+    ('interfaz.redes-docente', 'Redes del docente', 1),
+    ('interfaz.estudios-realizados', 'Estudios, apoyos, becas y áreas del estudio', 1),
+    ('interfaz.usuarios', 'Administración de usuarios y sus roles', 1),
+    ('interfaz.roles', 'Administración de roles y sus permisos', 1);
+
+INSERT INTO usuario (username, password, email, nombre_completo, activo) VALUES
+    ('admin',
+     '$2b$11$1NlhiE.XGOxQuP3pcNrKxuHjwPCYTMuSHOBXx/z7IqBHzRv9ztApa',
+     'admin@universidad.edu.co', 'Administrador del sistema', 1),
+    ('gestor',
+     '$2b$11$UYoJgtIAGki45OAcHzn4zeSxRappoQq.R/BsGjWQA5eJ8RdnlA6JO',
+     'gestor@universidad.edu.co', 'Gestor académico', 1);
+
+INSERT INTO rol_usuario (usuario_id, rol_id, activo)
+SELECT u.id, r.id, 1
+FROM (VALUES ('admin', 'administrador'), ('gestor', 'gestor')) AS v(username, rol)
+JOIN usuario u ON u.username = v.username
+JOIN rol r ON r.nombre = v.rol;
+
+-- administrador: las 15 rutas
+INSERT INTO rutarol (rol_id, ruta_id, activo)
+SELECT r.id, rt.id, 1
+FROM rol r
+CROSS JOIN ruta rt
+WHERE r.nombre = 'administrador';
+
+-- gestor: 13 rutas (todas menos usuarios y roles) → 15 + 13 = 28 filas
+INSERT INTO rutarol (rol_id, ruta_id, activo)
+SELECT r.id, rt.id, 1
+FROM rol r
+CROSS JOIN ruta rt
+WHERE r.nombre = 'gestor'
+  AND rt.clave NOT IN ('interfaz.usuarios', 'interfaz.roles');
+GO
+
+-- ============================================================
 -- Conteos esperados:
 --   area_conocimiento          218 filas
 --   programa                     0 filas (la v1 arranca con la tabla vacía)
+--   ruta                        15 filas
+--   rol                          2 filas
+--   usuario                      2 filas
+--   rol_usuario                  2 filas
+--   rutarol                     28 filas
 --   todas las demás              0 filas
 -- ============================================================

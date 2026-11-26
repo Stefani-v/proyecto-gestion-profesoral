@@ -29,7 +29,7 @@ ver el código de estado esperado.
 
 ### Fase A — el motor
 
-1. **Esquema y semilla**
+1. [x] **Esquema y semilla**
    - Editar `db/gestion_profesoral.sql`: `ruta`, `rutarol`,
      `rol_usuario.activo`, 15 rutas, 2 roles, 2 usuarios con hash bcrypt y
      28 filas de `rutarol`.
@@ -38,14 +38,14 @@ ver el código de estado esperado.
    - Verificar: `docker compose down -v && docker compose up -d --build`;
      `db-init` en verde; `LEFT(password, 4)` empieza con `$2`.
 
-2. **Procedimientos de acceso**
+2. [x] **Procedimientos de acceso**
    - Escribir los 18 procedimientos de `5_data_model.md` en
      `db/sp_v3_acceso.sql`.
    - Verificar: `sp_verificar_acceso_ruta` devuelve `permitido` para
      `admin`/`interfaz.usuarios`, `sin_permiso` para
      `gestor`/`interfaz.usuarios` e `inactivo` para un usuario desactivado.
 
-3. **Cierre del motor**
+3. [x] **Cierre del motor**
    - Volver a `down -v` y confirmar que el conteo de procedimientos es 98 y
      que las dos contraseñas siguen hasheadas.
    - Verificar: el bloque "Verificación del motor" del quickstart completo.
