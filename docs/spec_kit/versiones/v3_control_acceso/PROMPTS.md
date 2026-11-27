@@ -200,6 +200,37 @@ probados; y las cinco rutas de error (`409` de rol repetido, de último
 administrador en tres procedimientos y de ruta inventada) lanzaron
 `THROW 50000` sin dejar cambios.
 
+### 2026-11-27 — Fase E: interfaz de acceso (tareas 19 a 24)
+
+Modalidad: IDE agéntico
+
+Documentos leídos: `2_spec.md` (C13), `6_contracts.md`, `frontend/src/App.tsx`,
+`frontend/src/services/api.ts`, `frontend/src/config/recursos.ts`.
+
+Prompt:
+
+```text
+sí, por favor
+```
+
+Resultado: se reescribió `App.tsx` con tres estados (sin sesión, cargando,
+con sesión), menú filtrado por los permisos de `/api/yo`, botón Salir y
+aviso cuando el usuario no tiene pantallas. Se agregaron `services/sesion.ts`,
+`services/autenticacion.ts`, `pages/Login.tsx`, `pages/VistaUsuarios.tsx` y
+`pages/VistaRoles.tsx`. `api.ts` inyecta `Authorization: Bearer` y ante un
+401 limpia el token y dispara `sesion:expirada`. `vite build` termina sin
+errores.
+
+Qué salió mal:
+
+1. `Login` recibía una prop `error` que no estaba declarada en `Props`.
+2. `errorLogin` quedó declarado pero sin uso tras quitar la prop.
+3. `RolBasico` sin uso en `VistaUsuarios`.
+4. `login` importado pero no usado en `Login.tsx`.
+
+Verificación: `npm run build` (tsc + vite) sin errores; login por proxy
+devuelve 200; la pantalla de login se sirve en `http://localhost:8034`.
+
 ### 2026-11-27 — Fase D: administración de usuarios y roles (tareas 12 a 18)
 
 Modalidad: IDE agéntico

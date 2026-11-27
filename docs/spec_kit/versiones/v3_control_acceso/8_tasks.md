@@ -140,32 +140,32 @@ ver el código de estado esperado.
 
 ### Fase E — interfaz
 
-19. **Sesión**
+19. [x] **Sesión**
     - `services/sesion.ts`, `services/autenticacion.ts` y `api.ts` con
       `Authorization` y manejo de `401`.
     - Verificar: un `401` vuelve al login sin importar la pantalla.
 
-20. **Login y estados de `App`**
+20. [x] **Login y estados de `App`**
     - `Login.tsx`; tres estados (sin sesión, cargando, con sesión).
     - Verificar: credenciales malas muestran un aviso en castellano; las
       buenas abren la aplicación.
 
-21. **Menú filtrado**
+21. [x] **Menú filtrado**
     - Clave de permiso en cada entrada de `recursos.ts` y
       `recursos-santiago.ts`; Usuarios y Roles condicionados.
     - Verificar: `gestor` no ve Usuarios ni Roles; `admin` sí.
 
-22. **Usuarios**
+22. [x] **Usuarios**
     - `VistaUsuarios.tsx`: listado con roles, alta, edición, clave, retiro y
       asignación de roles.
     - Verificar: CRUD desde la pantalla y errores legibles.
 
-23. **Roles**
+23. [x] **Roles**
     - `VistaRoles.tsx`: listado, alta, edición, retiro y casillas de
       permisos.
     - Verificar: guardar permisos y ver el cambio reflejado en `/api/yo`.
 
-24. **Cierre de sesión y casos borde**
+24. [x] **Cierre de sesión y casos borde**
     - Botón Salir; usuario sin pantallas habilitadas; API caída.
     - Verificar: los tres casos muestran un mensaje y no dejan la pantalla
       en blanco. `vite build` sin errores.

@@ -3,6 +3,7 @@
 // No conoce qué recursos existen: solo JSON + códigos HTTP.
 
 import type { RespuestaPagina } from "../modelos/recurso";
+import { obtenerToken, limpiarToken } from "./sesion";
 
 export interface Detalle {
   campo: string;
@@ -43,8 +44,11 @@ export async function pedirJson<T>(
   const control = new AbortController();
   const reloj = setTimeout(() => control.abort(), TIEMPO_AGOTADO_MS);
   try {
+    const token = obtenerToken();
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (token) headers["Authorization"] = `Bearer ${token}`;
     respuesta = await fetch(ruta, {
-      headers: { "Content-Type": "application/json" },
+      headers: { ...headers, ...(opciones?.headers as Record<string, string>) },
       signal: control.signal,
       ...opciones,
     });
@@ -65,6 +69,10 @@ export async function pedirJson<T>(
   const cuerpo = await respuesta.json().catch(() => null);
 
   if (!respuesta.ok) {
+    if (respuesta.status === 401) {
+      limpiarToken();
+      window.dispatchEvent(new CustomEvent("sesion:expirada"));
+    }
     const detalles = (cuerpo as { detalles?: Detalle[] })?.detalles;
     if (Array.isArray(detalles) && detalles.length > 0) {
       throw new ErrorDetallado(detalles);
