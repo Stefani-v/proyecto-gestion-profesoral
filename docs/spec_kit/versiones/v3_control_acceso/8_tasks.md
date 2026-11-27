@@ -172,35 +172,35 @@ ver el código de estado esperado.
 
 ### Fase F — cierre
 
-25. **`pruebas_v3.ps1`**
+25. [x] **`pruebas_v3.ps1`**
     - Login, credenciales inválidas, usuario inactivo, token alterado,
       token vencido firmado por el script, barrido de `401`, `403` de
       gestor, criterio 7 en vivo, CRUD e invariantes, verificación de
       hashes.
     - Verificar: corrida completa en verde.
 
-26. **Corrida limpia**
+26. [x] **Corrida limpia**
     - `down -v`, `up --build`, `pruebas_v2.ps1`, `pruebas_v3.ps1`,
       `npm run build`.
     - Verificar: 97/97 + todos los casos de v3 + build sin errores.
 
-27. **Documentación**
+27. [x] **Documentación**
     - Actualizar `0_mapa_versiones.md` con la v3 en curso/cerrada.
     - Anotar en `7_quickstart.md` cualquier ajuste real encontrado al correr.
     - Verificar: el quickstart se puede seguir de punta a punta sin ayuda.
 
 ### Transversales (aplican a toda la v3)
 
-28. **Sin secretos versionados**
+28. [x] **Sin secretos versionados**
     - `JWT_CLAVE` y `MSSQL_SA_PASSWORD` solo en `.env`; `.env.example` con
       valores de ejemplo; `.env` en `.gitignore`.
     - Verificar: `git grep -i "JWT_CLAVE="` no encuentra un secreto real.
 
-29. **Sin SQL en C#**
+29. [x] **Sin SQL en C#**
     - Revisar los cuatro repositorios nuevos y los existentes tocados.
     - Verificar: solo `CommandType.StoredProcedure` y parámetros `@`.
 
-30. **Mensajes y jerga**
+30. [x] **Mensajes y jerga**
     - Revisar que ningún `401`, `403`, `409` ni error del motor exponga
       nombres de tablas o códigos en la interfaz.
     - Verificar: recorrer los avisos de las pantallas nuevas.

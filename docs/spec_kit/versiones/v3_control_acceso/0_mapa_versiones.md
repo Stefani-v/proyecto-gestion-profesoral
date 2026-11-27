@@ -11,7 +11,7 @@
 | ------- | ------------------------- | ------ |
 | v1 | CRUD de las 5 tablas sin clave foránea, API + frontend. | **Cerrada** (tag `v1`) |
 | v2 | CRUD de las 11 tablas con clave foránea, todo el CRUD por procedimientos, disparador, desplegables y maestro-detalle. | **Completa**; pendiente el tag y la firma del `9_checklist.md` |
-| **v3** | **Autenticación con JWT, sesión, autorización por roles consultada en cada petición y administración de usuarios, roles y permisos.** | **En curso** ([spec](2_spec.md)) |
+| **v3** | **Autenticación con JWT, sesión, autorización por roles consultada en cada petición y administración de usuarios, roles y permisos.** | **Completa**; pendiente el tag y la firma del `9_checklist.md` ([spec](2_spec.md)) |
 | v4 | 10 consultas multitabla, dashboard, imagen corporativa, responsive/PWA y publicación. | Sin especificar |
 
 ## Qué tabla entra en qué versión
