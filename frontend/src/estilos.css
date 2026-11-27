@@ -1,11 +1,16 @@
 :root {
   font-family: system-ui, sans-serif;
   color-scheme: light;
+  --color-1: #4A5F7F;
+  --color-2: #6B7FA3;
+  --color-3: #8B9FBF;
+  --color-4: #ABBFDB;
+  --color-5: #CBD9F0;
 }
 
 body {
   margin: 0;
-  background: #f4f6f8;
+  background: var(--color-5);
 }
 
 main {
@@ -16,28 +21,40 @@ main {
 
 h1 {
   font-size: 1.3rem;
+  color: var(--color-1);
+}
+
+h2 {
+  color: var(--color-1);
 }
 
 .pestanas {
   display: flex;
   gap: 0.25rem;
-  border-bottom: 2px solid #ccc;
+  border-bottom: 2px solid var(--color-3);
   margin-bottom: 1rem;
+  flex-wrap: wrap;
 }
 
 .pestanas button {
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-4);
   border-bottom: none;
-  background: #e9ecef;
+  background: var(--color-5);
   padding: 0.5rem 0.9rem;
   cursor: pointer;
   border-radius: 6px 6px 0 0;
+  color: var(--color-1);
+}
+
+.pestanas button:hover {
+  background: var(--color-4);
 }
 
 .pestanas button.activa {
   background: #fff;
   font-weight: 600;
-  border-color: #888;
+  border-color: var(--color-2);
+  color: var(--color-1);
 }
 
 table {
@@ -49,40 +66,67 @@ table {
 
 th,
 td {
-  border: 1px solid #ddd;
+  border: 1px solid var(--color-4);
   padding: 0.45rem 0.6rem;
   text-align: left;
   font-size: 0.9rem;
 }
 
 th {
-  background: #eef1f4;
+  background: var(--color-4);
+  color: var(--color-1);
 }
 
 button {
   font: inherit;
+  cursor: pointer;
+}
+
+button[type="submit"] {
+  background: var(--color-1);
+  color: #fff;
+  border: none;
+  padding: 0.5rem 1rem;
+  border-radius: 4px;
+}
+
+button[type="submit"]:hover {
+  background: var(--color-2);
+}
+
+button[type="button"] {
+  background: var(--color-5);
+  border: 1px solid var(--color-3);
+  border-radius: 4px;
+  padding: 0.35rem 0.7rem;
+  color: var(--color-1);
+}
+
+button[type="button"]:hover {
+  background: var(--color-4);
 }
 
 .totales {
-  color: #555;
+  color: var(--color-2);
   font-size: 0.85rem;
 }
 
 .aviso {
-  background: #fff3cd;
-  border: 1px solid #e0c200;
+  background: var(--color-5);
+  border: 1px solid var(--color-3);
   padding: 0.6rem 0.8rem;
   border-radius: 6px;
 }
 
-.aviso-fallo {
-  background: #f8d7da;
-  border-color: #d88;
+.aviso.error {
+  background: #fde8e8;
+  border-color: #c0392b;
+  color: #922;
 }
 
 .formulario {
   background: #fff;
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-4);
   border-radius: 8px;
   padding: 1rem;
   margin-top: 1rem;
@@ -101,17 +145,17 @@ button {
 .formulario select {
   font: inherit;
   padding: 0.4rem 0.5rem;
-  border: 1px solid #aaa;
+  border: 1px solid var(--color-3);
   border-radius: 4px;
 }
 
 .formulario label.error input,
 .formulario label.error select {
-  border-color: #c00;
+  border-color: #c0392b;
 }
 
 .mensaje-error {
-  color: #c00;
+  color: #c0392b;
   font-size: 0.8rem;
 }
 
@@ -145,13 +189,13 @@ button {
 
 .detalle-cabecera p {
   margin: 0;
-  color: #555;
+  color: var(--color-2);
   font-size: 0.9rem;
 }
 
 .seccion-uno-a-uno {
   background: #fff;
-  border: 1px solid #ccc;
+  border: 1px solid var(--color-4);
   border-radius: 8px;
   padding: 1rem;
   margin-top: 1rem;
@@ -159,6 +203,7 @@ button {
 
 .seccion-uno-a-uno h3 {
   margin-top: 0;
+  color: var(--color-1);
 }
 
 .seccion-uno-a-uno .formulario {
@@ -169,18 +214,117 @@ button {
 }
 
 .texto-vacio {
-  color: #666;
+  color: var(--color-2);
   font-style: italic;
 }
 
 button.peligro {
-  background: #f8d7da;
-  border: 1px solid #d88;
+  background: #fde8e8;
+  border: 1px solid #c0392b;
   border-radius: 4px;
   cursor: pointer;
   padding: 0.35rem 0.7rem;
+  color: #922;
 }
 
 .formulario label input[type="checkbox"] {
   justify-self: start;
+}
+
+/* ---------- v3: login, barra superior ---------- */
+
+.login {
+  max-width: 360px;
+  margin: 4rem auto;
+  background: #fff;
+  border: 1px solid var(--color-4);
+  border-radius: 8px;
+  padding: 2rem;
+}
+
+.login h1 {
+  text-align: center;
+  margin-bottom: 1.5rem;
+}
+
+.login form {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.login label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+}
+
+.login input {
+  font: inherit;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid var(--color-3);
+  border-radius: 4px;
+}
+
+.barra-superior {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--color-3);
+}
+
+.barra-superior h1 {
+  margin: 0;
+  font-size: 1.2rem;
+  flex: 1;
+}
+
+.usuario-actual {
+  color: var(--color-2);
+  font-size: 0.9rem;
+}
+
+.etiqueta {
+  display: inline-block;
+  background: var(--color-5);
+  border: 1px solid var(--color-4);
+  border-radius: 4px;
+  padding: 0.1rem 0.4rem;
+  margin-right: 0.3rem;
+  font-size: 0.85rem;
+}
+
+fieldset {
+  border: 1px solid var(--color-4);
+  border-radius: 6px;
+  padding: 0.6rem;
+}
+
+legend {
+  color: var(--color-1);
+  font-weight: 600;
+  padding: 0 0.4rem;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+  margin: 0.75rem 0;
+}
+
+ul li {
+  background: #fff;
+  border: 1px solid var(--color-4);
+  border-radius: 6px;
+  padding: 0.6rem 0.8rem;
+  margin-bottom: 0.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+ul li button {
+  margin-left: auto;
 }
