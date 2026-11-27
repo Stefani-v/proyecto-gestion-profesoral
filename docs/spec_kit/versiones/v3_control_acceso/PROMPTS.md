@@ -200,6 +200,45 @@ probados; y las cinco rutas de error (`409` de rol repetido, de último
 administrador en tres procedimientos y de ruta inventada) lanzaron
 `THROW 50000` sin dejar cambios.
 
+### 2026-11-27 — Fase D: administración de usuarios y roles (tareas 12 a 18)
+
+Modalidad: IDE agéntico
+
+Documentos leídos: `6_contracts.md` (secciones 4, 5, 6), `5_data_model.md`,
+`backend/GestionProfesoral.Api/Servicios/AreaServicio.cs`,
+`backend/.../Controllers/AreasController.cs`.
+
+Prompt:
+
+```text
+sí, vamos por la fase D
+```
+
+Resultado: se implementaron los repositorios y servicios de `usuario` y
+`rol`, los controladores `UsuariosController`, `RolesController` y
+`RutasController`, y las peticiones correspondientes. Las 18 rutas nuevas
+del contrato quedaron operativas: CRUD de usuarios (con password en su
+propio endpoint), CRUD de roles, asignacion y retiro de roles, y reemplazo
+transaccional de permisos.
+
+Qué salió mal:
+
+1. `BCrypt.HashPassword` no existe: el paquete expone `BCrypt.Net.BCrypt`.
+2. `SqlException` vive en `Microsoft.Data.SqlClient`, no en
+   `System.Data.SqlClient`.
+3. `[JsonExtensionData]` requiere `using System.Text.Json.Serialization`.
+4. `RequierePermisoAttribute` no se encontraba en los controladores nuevos
+   por falta de `using GestionProfesoral.Api.Atributos`.
+5. La prueba de "rol en uso -> 409" del smoke test estaba mal secuenciada:
+   el rol creado no tenia usuarios asignados, asi que devolvia 204 (correcto).
+   Se verifico aparte retirando el rol `gestor` (que si tiene usuarios) → 409.
+
+Verificación: build sin errores; smoke test end-to-end: alta de usuario,
+PUT con password → 422, cambio de clave → 204, login con clave nueva OK,
+asignar rol → 201, repetido → 409, crear rol, reemplazar permisos (2),
+ruta inventada → 422, retirar rol en uso → 409, invariante de
+auto-retiro → 409, invariante de ultimo admin → 409, limpieza OK.
+
 ### 2026-11-27 — Fase C: regresión autenticada (tareas 10 y 11)
 
 Modalidad: IDE agéntico

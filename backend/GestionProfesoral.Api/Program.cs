@@ -95,6 +95,12 @@ builder.Services.AddScoped<IAutenticacionServicio, AutenticacionServicio>();
 builder.Services.AddScoped<IAccesoRepositorio, AccesoRepositorio>();
 builder.Services.AddScoped<IAccesoServicio, AccesoServicio>();
 
+// v3 - administracion de usuarios y roles.
+builder.Services.AddScoped<IUsuarioRepositorio, UsuarioRepositorio>();
+builder.Services.AddScoped<IUsuarioServicio, UsuarioServicio>();
+builder.Services.AddScoped<IRolRepositorio, RolRepositorio>();
+builder.Services.AddScoped<IRolServicio, RolServicio>();
+
 // Configuración y emisión del JWT: la clave llega por entorno (JWT_CLAVE).
 string? claveJwt = builder.Configuration["JWT_CLAVE"] ?? Environment.GetEnvironmentVariable("JWT_CLAVE");
 if (string.IsNullOrWhiteSpace(claveJwt) || claveJwt.Length < 32)

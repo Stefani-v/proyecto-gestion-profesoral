@@ -105,37 +105,37 @@ ver el código de estado esperado.
 
 ### Fase D — administración
 
-12. **Usuarios**
+12. [x] **Usuarios**
     - Repositorio, servicio, controlador, modelos y peticiones de listar,
       consultar, crear, reemplazar, corregir y retirar.
     - Verificar: CRUD completo por `curl`; `409` por duplicado; `404` tras
       retirar; `422` por `password` en `PUT`/`PATCH`.
 
-13. **Contraseña**
+13. [x] **Contraseña**
     - `PUT /api/usuarios/{id}/password` con bcrypt costo 11.
     - Verificar: `204`; login con la clave nueva `200`; clave corta `422`.
 
-14. **Roles**
+14. [x] **Roles**
     - CRUD completo, `usuariosActivos` en el listado, `permisos` en el
       detalle.
     - Verificar: alta, duplicado `409`, edición, retiro y `404` posterior.
 
-15. **Permisos del rol**
+15. [x] **Permisos del rol**
     - `GET /api/rutas` y `PUT /api/roles/{id}/permisos` transaccional.
     - Verificar: reemplazo completo; clave inventada `422`; arreglo vacío
       permitido salvo invariante.
 
-16. **Asignación de roles**
+16. [x] **Asignación de roles**
     - `POST` y `DELETE` de `/api/usuarios/{id}/roles`, con reactivación.
     - Verificar: `201` la primera vez, `409` con la pareja activa, `204` al
       retirar, `200` al reasignar.
 
-17. **Invariantes**
+17. [x] **Invariantes**
     - Retiro del propio usuario y último administrador en los cuatro
       procedimientos que retiran acceso.
     - Verificar: `409` en los dos casos; el sistema sigue usable.
 
-18. **Commit de la fase**
+18. [x] **Commit de la fase**
     - Un commit por bloque funcional (usuarios, roles, permisos).
 
 ### Fase E — interfaz
