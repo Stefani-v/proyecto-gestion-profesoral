@@ -200,6 +200,42 @@ probados; y las cinco rutas de error (`409` de rol repetido, de último
 administrador en tres procedimientos y de ruta inventada) lanzaron
 `THROW 50000` sin dejar cambios.
 
+### 2026-11-27 — Fase C: regresión autenticada (tareas 10 y 11)
+
+Modalidad: IDE agéntico
+
+Documentos leídos: `7_quickstart.md` (sección de regresión), `docs/pruebas_v2.ps1`,
+`6_contracts.md` (códigos 401/403/405).
+
+Prompt:
+
+```text
+sí, arranca con la fase C
+```
+
+Resultado: `docs/pruebas_v2.ps1` ahora inicia sesión como `admin` al
+comienzo y envía `Authorization: Bearer $token` en cada caso; la limpieza
+final usa el mismo token. Corrida completa: 97/97 PASS. Muestra anónima de
+10 endpoints representativos: todos 401.
+
+Qué salió mal:
+
+1. El primer intento dejó `$script:Token = $null` en la misma línea que
+   `$script:Fallos = @()` por un escape `\n` literal en la sustitución.
+2. La inserción del bloque de login no se aplicó porque el ancla no coincidió
+   exactamente (espacios); se corrigió con un script Python.
+3. Tres casos que esperaban 405 (`PUT`/`PATCH` sobre `intereses-futuros` y
+   `PUT` sobre `estudios-area`) devolvían 403: el middleware trataba como
+   deny-by-default los endpoints generados por el router para
+   "405 Method Not Allowed", que no llevan atributo de acceso. Se agregó un
+   pase directo cuando `endpoint.DisplayName == "405 HTTP Method Not Supported"`.
+4. La prueba de humo de 405 se hizo con un script aparte; el script principal
+   ya cubre el caso al correr los 97.
+
+Verificación: `powershell -ExecutionPolicy Bypass -File docs/pruebas_v2.ps1`
+→ "Casos: 97 Fallidos: 0 / Todos los casos pasaron."; muestra anónima 10/10
+en 401. Commit pendiente.
+
 ### 2026-11-27 — Fase B: sesión, token y middleware (tareas 4 a 9)
 
 Modalidad: IDE agéntico

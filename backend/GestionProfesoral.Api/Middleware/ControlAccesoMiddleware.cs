@@ -5,8 +5,8 @@ using System.Text.Json;
 
 namespace GestionProfesoral.Api.Middleware;
 
-// Cierra la API por defecto: toda ruta bajo /api/ distinta de las anónimas
-// exige sesión válida y, si el endpoint declara [RequierePermiso], el permiso
+// Cierra la API por defecto: toda ruta bajo /api/ distinta de las anonimas
+// exige sesion valida y, si el endpoint declara [RequierePermiso], el permiso
 // consultado en vivo contra la base (criterios 6, 7 y 9 de la v3).
 public class ControlAccesoMiddleware
 {
@@ -20,8 +20,8 @@ public class ControlAccesoMiddleware
     {
         string ruta = contexto.Request.Path.Value ?? "";
 
-        // Solo las rutas bajo /api/ están protegidas; "/" y "/swagger" siguen
-        // anónimas (contrato §7).
+        // Solo las rutas bajo /api/ estan protegidas; "/" y "/swagger" siguen
+        // anonimas (contrato seccion 7).
         if (!ruta.StartsWith("/api/", StringComparison.OrdinalIgnoreCase))
         {
             await _siguiente(contexto);
@@ -37,7 +37,7 @@ public class ControlAccesoMiddleware
             return;
         }
 
-        // [AllowAnonymous]: el endpoint se salta toda la verificación.
+        // [AllowAnonymous]: el endpoint se salta toda la verificacion.
         if (endpoint.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.AllowAnonymousAttribute>() is not null)
         {
             await _siguiente(contexto);
@@ -47,20 +47,30 @@ public class ControlAccesoMiddleware
         var requiere = endpoint.Metadata.GetMetadata<RequierePermisoAttribute>();
         bool soloAutenticado = endpoint.Metadata.GetMetadata<SoloAutenticadoAttribute>() is not null;
 
-        // Deny by default: si el endpoint no declaró acceso, 403.
-        if (requiere is null && !soloAutenticado)
+        // Los endpoints generados por el router para "405 Method Not Allowed"
+        // no llevan atributo de acceso: se dejan pasar para que el pipeline
+        // responda 405 con el cuerpo correspondiente.
+        bool es405 = string.Equals(endpoint.DisplayName, "405 HTTP Method Not Supported", StringComparison.Ordinal);
+        if (es405)
         {
-            await Responder(contexto, StatusCodes.Status403Forbidden,
-                new ErrorResponse { Error = "prohibido", Mensaje = "No tiene permiso para esta operación." });
+            await _siguiente(contexto);
             return;
         }
 
-        // Sin sesión válida → 401.
+        // Deny by default: si el endpoint no declaro acceso, 403.
+        if (requiere is null && !soloAutenticado)
+        {
+            await Responder(contexto, StatusCodes.Status403Forbidden,
+                new ErrorResponse { Error = "prohibido", Mensaje = "No tiene permiso para esta operacion." });
+            return;
+        }
+
+        // Sin sesion valida -> 401.
         if (contexto.User?.Identity?.IsAuthenticated != true)
         {
             contexto.Response.Headers["WWW-Authenticate"] = "Bearer";
             await Responder(contexto, StatusCodes.Status401Unauthorized,
-                new ErrorResponse { Error = "no_autenticado", Mensaje = "Debe iniciar sesión." });
+                new ErrorResponse { Error = "no_autenticado", Mensaje = "Debe iniciar sesion." });
             return;
         }
 
@@ -72,7 +82,7 @@ public class ControlAccesoMiddleware
         {
             contexto.Response.Headers["WWW-Authenticate"] = "Bearer";
             await Responder(contexto, StatusCodes.Status401Unauthorized,
-                new ErrorResponse { Error = "no_autenticado", Mensaje = "Debe iniciar sesión." });
+                new ErrorResponse { Error = "no_autenticado", Mensaje = "Debe iniciar sesion." });
             return;
         }
 
@@ -95,11 +105,11 @@ public class ControlAccesoMiddleware
             case "desconocido":
                 contexto.Response.Headers["WWW-Authenticate"] = "Bearer";
                 await Responder(contexto, StatusCodes.Status401Unauthorized,
-                    new ErrorResponse { Error = "no_autenticado", Mensaje = "Debe iniciar sesión." });
+                    new ErrorResponse { Error = "no_autenticado", Mensaje = "Debe iniciar sesion." });
                 return;
             default: // "sin_permiso" o cualquier otro valor
                 await Responder(contexto, StatusCodes.Status403Forbidden,
-                    new ErrorResponse { Error = "prohibido", Mensaje = "No tiene permiso para esta operación." });
+                    new ErrorResponse { Error = "prohibido", Mensaje = "No tiene permiso para esta operacion." });
                 return;
         }
     }

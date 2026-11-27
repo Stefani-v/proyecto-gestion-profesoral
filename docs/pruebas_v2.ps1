@@ -30,6 +30,7 @@ $ErrorActionPreference = "Stop"
 $script:Total = 0
 $script:Fallidos = 0
 $script:Fallos = @()
+$script:Token = $null
 
 function Invoke-Api {
     param(
@@ -48,6 +49,10 @@ function Invoke-Api {
     if ($null -ne $Cuerpo) {
         $parametros.ContentType = "application/json"
         $parametros.Body = ($Cuerpo | ConvertTo-Json -Depth 10 -Compress)
+    }
+
+    if ($script:Token) {
+        $parametros.Headers = @{ Authorization = "Bearer $script:Token" }
     }
 
     try {
@@ -145,6 +150,22 @@ Write-Host ""
 Write-Host "Base: $Base" -ForegroundColor Cyan
 Write-Host "Cedula de prueba: $cedula" -ForegroundColor Cyan
 Write-Host ""
+
+# ---------------------------------------------------------------------------
+# Autenticacion (v3): toda la coleccion corre como admin.
+# ---------------------------------------------------------------------------
+Write-Host "== Autenticacion (v3) ==" -ForegroundColor Cyan
+
+$loginBody = @{ username = "admin"; password = "Admin123!" }
+$loginResp = Invoke-Api -Metodo "POST" -Ruta "/login" -Cuerpo $loginBody
+if ($loginResp.Estado -ne 200 -or -not $loginResp.Json.token) {
+    Write-Host "FAIL  login inicial  (HTTP $($loginResp.Estado))" -ForegroundColor Red
+    exit 1
+}
+$script:Token = $loginResp.Json.token
+Write-Host ("PASS  login inicial  (token de {0} caracteres)" -f $script:Token.Length) -ForegroundColor Green
+Write-Host ""
+
 
 # ---------------------------------------------------------------------------
 # 1. Opciones para desplegables (6_contracts.md seccion 1)

@@ -93,13 +93,13 @@ ver el código de estado esperado.
 
 ### Fase C — regresión (compuerta)
 
-10. **Autenticar la suite de la v2**
+10. [x] **Autenticar la suite de la v2**
     - `docs/pruebas_v2.ps1`: login al inicio, `Authorization` en cada caso,
       limpieza con el mismo token.
     - Verificar: **97/97 PASS**. Si algo falla, no se pasa a la Fase D: la
       v3 rompió la v2.
 
-11. **Muestra anónima**
+11. [x] **Muestra anónima**
     - Correr diez casos representativos sin token.
     - Verificar: los diez dan `401` y ninguno `200`.
 
