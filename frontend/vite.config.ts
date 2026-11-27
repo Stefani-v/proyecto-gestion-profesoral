@@ -1,9 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// Vite sin CORS: las llamadas del navegador van a /api y Vite las reenvía
-// (proxy) a la API. Así el frontend nunca toca la BD (constitución Art. 2)
-// y no hace falta habilitar CORS del lado de ASP.NET.
+// Las llamadas del navegador van a /api y Vite las reenvía (proxy) a la API,
+// así el frontend nunca toca la BD (constitución Art. 2). La API también
+// habilita CORS, pero el navegador usa este proxy y no lo necesita.
 //
 // ¿A dónde reenviar? Depende de DÓNDE corre Vite:
 //   · Dentro del compose (docker compose up --build): la API es el

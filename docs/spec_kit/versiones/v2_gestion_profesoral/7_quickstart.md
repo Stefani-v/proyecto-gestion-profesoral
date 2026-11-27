@@ -34,7 +34,7 @@ docker compose exec -T sqlserver sh -c "
     -P \"\$MSSQL_SA_PASSWORD\" -C -d gestion_profesoral \
     -Q \"SET NOCOUNT ON; SELECT COUNT(*) FROM sys.procedures WHERE name LIKE 'sp[_]%';\"
 "
-# esperado: 80 (16 tablas × 5 verbos)
+# esperado: 80 (16 entidades con CRUD × 5 verbos)
 
 docker compose exec -T sqlserver sh -c "
   /opt/mssql-tools18/bin/sqlcmd -S 127.0.0.1 -U sa \

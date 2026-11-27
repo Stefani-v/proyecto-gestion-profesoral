@@ -199,22 +199,21 @@ En la v2 la base asume más responsabilidad que en la v1:
 | Rechazar FKs inexistentes y parejas duplicadas | Motor (errores 547 / 2627 / 2601) |
 | Rechazar un padre **retirado** al crear/modificar un hijo | API (`Service`), consultando `activo`; la FK sola no lo detecta → 409 |
 | Reglas de fechas, campos obligatorios, `tipo`, `limite`, `PATCH` vacío | API (`Service`) |
-| Regla "no retirar maestro con detalle activo" | API (`Service`) → 409 |
+| Regla "no retirar maestro con detalle activo" | Procedimiento (`sp_eliminar_*`, `THROW 50000`) + middleware → 409 |
 | Reactivación de `apoyo_profesoral` y `beca` | API + procedimiento de actualización |
 | Traducción de errores del motor a HTTP | API (helper + middleware) |
 
-La base **no** decide reglas de negocio que dependan de la petición ni
-mensajes en castellano. Los `THROW 50000` de los procedimientos se usan
-solo para reglas que la base sí puede comprobar sola (por ejemplo, una
-precondición de actualización); cuando la regla necesita contexto de la
-API, vive en el servicio.
+La base decide las reglas que puede comprobar con sus propios datos, con
+`THROW 50000` y mensaje en castellano (por ejemplo, retirar un maestro con
+detalle activo o repetir una pareja). Cuando la regla necesita contexto de
+la petición (fechas, obligatorios, `limite`), vive en el servicio.
 
 ## Reglas de integridad referencial
 
 - Toda FK apunta a una tabla existente y activa.
 - Un hijo no se crea con un padre inexistente o retirado: 409.
 - Una tabla puente no repite pareja: 409.
-- Un maestro no se retira con detalle activo: 409 (regla de servicio).
+- Un maestro no se retira con detalle activo: 409 (regla del procedimiento, traducida por el middleware).
 - El borrado es lógico en todas las tablas: `activo = 0`, nunca `DELETE`.
 - `ON DELETE CASCADE` solo existe en `rol_usuario` (v3); no se usa en las
   tablas de la v2.

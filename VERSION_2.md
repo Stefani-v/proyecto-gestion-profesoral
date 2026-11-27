@@ -10,13 +10,19 @@
 > universidades, y cada una tiene su calendario.
 >
 > El método, el calendario y la rúbrica están en
-> [0_METODOLOGIA.md](0_METODOLOGIA.md). Esto es **el detalle de la v2**.
+> [0_METODOLOGIA.md](docs/spec_kit/0_METODOLOGIA.md). Esto es **el detalle de la v2**.
 >
 > **Su stack:** la API en **PHP 8.3 puro con PDO** sobre **MariaDB**, y **el
 > front también en PHP** —plantillas renderizadas en el servidor que hablan con
 > la API por cURL—. Aquí el front no es elección del equipo: es el curso
 > (§6 de la metodología). Y una versión no está cerrada si la API responde y la
 > interfaz no.
+>
+> **Nota de este repositorio:** el equipo acordó construir la v2 con
+> **.NET 10 / C# + SQL Server** y frontend **React/TypeScript**, según C1 de
+> `docs/spec_kit/versiones/v2_gestion_profesoral/2_spec.md` y D-v2-1 de
+> `4_research.md`. El párrafo anterior describe el stack por defecto del
+> curso; aquí manda la decisión documentada.
 
 ---
 
@@ -454,7 +460,7 @@ seguir funcionando»: se corren.
 
 > **El spec kit se escribe ANTES.** Si se escribe al final es un informe de lo
 > que se hizo, y entonces no sirvió para decidir nada. Las tres compuertas
-> están en [0_METODOLOGIA.md](0_METODOLOGIA.md) §3.1.
+> están en [0_METODOLOGIA.md](docs/spec_kit/0_METODOLOGIA.md) §3.1.
 
 > **Y los prompts se entregan SIEMPRE**, en las dos modalidades: el del chat y
 > el del IDE agéntico. No es burocracia — es el eslabón del medio.
@@ -492,8 +498,8 @@ seguir funcionando»: se corren.
 
 | | |
 |---|---|
-| El método, el calendario y la rúbrica | [0_METODOLOGIA.md](0_METODOLOGIA.md) |
-| El stack de PHP, y qué mirar del ejemplo | [0_METODOLOGIA.md](0_METODOLOGIA.md) §6 y §2.2 |
-| Las tablas de cada versión | `docs/spec_kit/versiones/0_mapa_versiones.md` **de su repositorio** |
+| El método, el calendario y la rúbrica | [0_METODOLOGIA.md](docs/spec_kit/0_METODOLOGIA.md) |
+| El stack de PHP, y qué mirar del ejemplo | [0_METODOLOGIA.md](docs/spec_kit/0_METODOLOGIA.md) §6 y §2.2 |
+| Las tablas de cada versión | [0_mapa_versiones.md](docs/spec_kit/versiones/0_mapa_versiones.md) **de su repositorio** |
 | Lo que su módulo tiene que hacer | los `modulo_*.md` de esta misma carpeta |
-| Cómo encajan los módulos | [proyecto_completo.md](proyecto_completo.md) |
+| Cómo encajan los módulos | [0_mapa_versiones.md](docs/spec_kit/versiones/0_mapa_versiones.md) |

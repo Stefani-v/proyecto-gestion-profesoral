@@ -1,9 +1,8 @@
 # frontend/Dockerfile — imagen del frontend (React + Vite en modo desarrollo)
 #
-# OJO: este archivo es un DRAFT para el docker-compose. La app en sí
-# (package.json, src/, vite.config.ts…) la arma Sofía — este Dockerfile
-# asume el proyecto Vite estándar con `npm run dev`.
-# Si la estructura final cambia, ajusta el CMD.
+# Este Dockerfile asume el proyecto Vite estándar y lo levanta con
+# `npm run dev`; el docker-compose monta ./frontend:/app para recarga en
+# caliente. Si la estructura del frontend cambia, ajusta el CMD.
 
 FROM node:22
 

@@ -28,6 +28,12 @@ namespace GestionProfesoral.Api.Controllers
             return Ok(resultado);
         }
 
+        [HttpGet("{docente}/{terminoClave}")]
+        public async Task<IActionResult> Consultar(int docente, string terminoClave)
+        {
+            return Ok(await _servicio.ConsultarAsync(docente, terminoClave));
+        }
+
         [HttpPost]
         public async Task<IActionResult> Crear([FromBody] InteresFuturo interes)
         {

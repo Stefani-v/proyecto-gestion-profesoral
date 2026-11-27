@@ -79,7 +79,7 @@ export async function pedirJson<T>(
     }
     const mensaje = (cuerpo as { mensaje?: string })?.mensaje;
     throw new ErrorApi(
-      mensaje ?? `La API respondió con el estado ${respuesta.status}.`,
+      mensaje ?? "No se pudo completar la solicitud. Revise los datos e intente de nuevo.",
       (cuerpo as { error?: string })?.error ?? "error",
     );
   }
