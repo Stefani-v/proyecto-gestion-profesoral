@@ -1,152 +1,281 @@
 :root {
-  font-family: system-ui, sans-serif;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
   color-scheme: light;
-  --color-1: #4A5F7F;
-  --color-2: #6B7FA3;
-  --color-3: #8B9FBF;
-  --color-4: #ABBFDB;
-  --color-5: #CBD9F0;
+  --c1: #4A5F7F;
+  --c2: #6B7FA3;
+  --c3: #8B9FBF;
+  --c4: #ABBFDB;
+  --c5: #CBD9F0;
+  --shadow-sm: 0 1px 3px rgba(74, 95, 127, 0.08);
+  --shadow-md: 0 4px 12px rgba(74, 95, 127, 0.12);
+  --radius: 10px;
+  --transition: 0.2s ease;
+}
+
+* {
+  box-sizing: border-box;
 }
 
 body {
   margin: 0;
-  background: var(--color-5);
+  background: linear-gradient(135deg, var(--c5) 0%, #e8f0fa 100%);
+  min-height: 100vh;
+  color: var(--c1);
 }
 
 main {
-  max-width: 960px;
+  max-width: 1080px;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: 2rem 1.5rem;
 }
 
 h1 {
-  font-size: 1.3rem;
-  color: var(--color-1);
+  font-size: 1.4rem;
+  font-weight: 600;
+  color: var(--c1);
+  margin: 0;
 }
 
 h2 {
-  color: var(--color-1);
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--c1);
+  margin: 0 0 0.75rem;
 }
 
+/* ---------- barra superior ---------- */
+.barra-superior {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding: 0.75rem 1.25rem;
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--c4);
+}
+
+.barra-superior h1 {
+  flex: 1;
+}
+
+.usuario-actual {
+  color: var(--c2);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* ---------- pestañas ---------- */
 .pestanas {
   display: flex;
-  gap: 0.25rem;
-  border-bottom: 2px solid var(--color-3);
-  margin-bottom: 1rem;
+  gap: 0.4rem;
+  margin-bottom: 1.25rem;
   flex-wrap: wrap;
+  padding: 0.5rem;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
 }
 
 .pestanas button {
-  border: 1px solid var(--color-4);
-  border-bottom: none;
-  background: var(--color-5);
-  padding: 0.5rem 0.9rem;
+  border: 1px solid transparent;
+  background: transparent;
+  padding: 0.5rem 1rem;
   cursor: pointer;
-  border-radius: 6px 6px 0 0;
-  color: var(--color-1);
+  border-radius: 8px;
+  color: var(--c2);
+  font-size: 0.88rem;
+  font-weight: 500;
+  transition: all var(--transition);
+  position: relative;
 }
 
 .pestanas button:hover {
-  background: var(--color-4);
+  background: var(--c5);
+  color: var(--c1);
+  transform: translateY(-1px);
 }
 
 .pestanas button.activa {
-  background: #fff;
-  font-weight: 600;
-  border-color: var(--color-2);
-  color: var(--color-1);
+  background: var(--c1);
+  color: #fff;
+  box-shadow: var(--shadow-sm);
 }
 
+.pestanas-secundarias {
+  margin-top: 0.25rem;
+}
+
+.pestanas-secundarias button {
+  font-size: 0.85rem;
+  padding: 0.4rem 0.7rem;
+}
+
+/* ---------- tablas ---------- */
 table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   background: #fff;
   margin: 0.75rem 0;
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--c4);
 }
 
 th,
 td {
-  border: 1px solid var(--color-4);
-  padding: 0.45rem 0.6rem;
+  padding: 0.6rem 0.8rem;
   text-align: left;
-  font-size: 0.9rem;
+  font-size: 0.88rem;
+  border-bottom: 1px solid var(--c5);
 }
 
 th {
-  background: var(--color-4);
-  color: var(--color-1);
+  background: var(--c1);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.82rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  position: sticky;
+  top: 0;
 }
 
+tbody tr {
+  transition: background var(--transition);
+}
+
+tbody tr:hover {
+  background: var(--c5);
+}
+
+tbody tr:last-child td {
+  border-bottom: none;
+}
+
+td {
+  color: var(--c1);
+}
+
+/* ---------- botones ---------- */
 button {
   font: inherit;
   cursor: pointer;
+  transition: all var(--transition);
 }
 
 button[type="submit"] {
-  background: var(--color-1);
+  background: linear-gradient(135deg, var(--c1) 0%, var(--c2) 100%);
   color: #fff;
   border: none;
-  padding: 0.5rem 1rem;
-  border-radius: 4px;
+  padding: 0.55rem 1.2rem;
+  border-radius: 8px;
+  font-weight: 500;
+  box-shadow: var(--shadow-sm);
 }
 
 button[type="submit"]:hover {
-  background: var(--color-2);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
+}
+
+button[type="submit"]:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
 }
 
 button[type="button"] {
-  background: var(--color-5);
-  border: 1px solid var(--color-3);
-  border-radius: 4px;
-  padding: 0.35rem 0.7rem;
-  color: var(--color-1);
+  background: #fff;
+  border: 1px solid var(--c3);
+  border-radius: 8px;
+  padding: 0.4rem 0.85rem;
+  color: var(--c1);
+  font-size: 0.85rem;
+  font-weight: 500;
 }
 
 button[type="button"]:hover {
-  background: var(--color-4);
+  background: var(--c5);
+  border-color: var(--c2);
+  transform: translateY(-1px);
+}
+
+button.peligro {
+  background: #fde8e8;
+  border: 1px solid #e8a0a0;
+  border-radius: 8px;
+  cursor: pointer;
+  padding: 0.35rem 0.7rem;
+  color: #b03030;
+}
+
+button.peligro:hover {
+  background: #f8d0d0;
 }
 
 .totales {
-  color: var(--color-2);
+  color: var(--c2);
   font-size: 0.85rem;
+  margin: 0.5rem 0;
 }
 
+/* ---------- avisos ---------- */
 .aviso {
-  background: var(--color-5);
-  border: 1px solid var(--color-3);
-  padding: 0.6rem 0.8rem;
-  border-radius: 6px;
+  background: #fff;
+  border: 1px solid var(--c4);
+  border-left: 4px solid var(--c2);
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
 }
 
 .aviso.error {
-  background: #fde8e8;
-  border-color: #c0392b;
+  border-left-color: #c0392b;
+  background: #fdf0f0;
   color: #922;
 }
 
+/* ---------- formularios ---------- */
 .formulario {
   background: #fff;
-  border: 1px solid var(--color-4);
-  border-radius: 8px;
-  padding: 1rem;
+  border: 1px solid var(--c4);
+  border-radius: var(--radius);
+  padding: 1.25rem;
   margin-top: 1rem;
   display: grid;
-  gap: 0.6rem;
-  max-width: 520px;
+  gap: 0.75rem;
+  max-width: 560px;
+  box-shadow: var(--shadow-sm);
 }
 
 .formulario label {
   display: grid;
-  gap: 0.15rem;
+  gap: 0.25rem;
   font-size: 0.85rem;
+  color: var(--c2);
+  font-weight: 500;
 }
 
 .formulario input,
 .formulario select {
   font: inherit;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid var(--color-3);
-  border-radius: 4px;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--c3);
+  border-radius: 8px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  background: #fafbfd;
+}
+
+.formulario input:focus,
+.formulario select:focus {
+  outline: none;
+  border-color: var(--c1);
+  box-shadow: 0 0 0 3px rgba(74, 95, 127, 0.15);
+  background: #fff;
 }
 
 .formulario label.error input,
@@ -166,15 +295,6 @@ button[type="button"]:hover {
 
 /* ---------- v2: estudios, apoyo y beca ---------- */
 
-.pestanas-secundarias {
-  margin-top: 0.25rem;
-}
-
-.pestanas-secundarias button {
-  font-size: 0.85rem;
-  padding: 0.4rem 0.7rem;
-}
-
 .detalle-cabecera {
   display: flex;
   align-items: flex-start;
@@ -189,21 +309,22 @@ button[type="button"]:hover {
 
 .detalle-cabecera p {
   margin: 0;
-  color: var(--color-2);
+  color: var(--c2);
   font-size: 0.9rem;
 }
 
 .seccion-uno-a-uno {
   background: #fff;
-  border: 1px solid var(--color-4);
-  border-radius: 8px;
-  padding: 1rem;
+  border: 1px solid var(--c4);
+  border-radius: var(--radius);
+  padding: 1.25rem;
   margin-top: 1rem;
+  box-shadow: var(--shadow-sm);
 }
 
 .seccion-uno-a-uno h3 {
   margin-top: 0;
-  color: var(--color-1);
+  color: var(--c1);
 }
 
 .seccion-uno-a-uno .formulario {
@@ -211,20 +332,12 @@ button[type="button"]:hover {
   padding: 0;
   margin-top: 0.5rem;
   max-width: none;
+  box-shadow: none;
 }
 
 .texto-vacio {
-  color: var(--color-2);
+  color: var(--c2);
   font-style: italic;
-}
-
-button.peligro {
-  background: #fde8e8;
-  border: 1px solid #c0392b;
-  border-radius: 4px;
-  cursor: pointer;
-  padding: 0.35rem 0.7rem;
-  color: #922;
 }
 
 .formulario label input[type="checkbox"] {
@@ -234,77 +347,79 @@ button.peligro {
 /* ---------- v3: login, barra superior ---------- */
 
 .login {
-  max-width: 360px;
-  margin: 4rem auto;
+  max-width: 380px;
+  margin: 5rem auto;
   background: #fff;
-  border: 1px solid var(--color-4);
-  border-radius: 8px;
-  padding: 2rem;
+  border: 1px solid var(--c4);
+  border-radius: var(--radius);
+  padding: 2.5rem 2rem;
+  box-shadow: var(--shadow-md);
+  animation: aparecer 0.4s ease;
+}
+
+@keyframes aparecer {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .login h1 {
   text-align: center;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.75rem;
+  font-size: 1.5rem;
 }
 
 .login form {
   display: grid;
-  gap: 0.8rem;
+  gap: 1rem;
 }
 
 .login label {
   display: grid;
-  gap: 0.2rem;
-  font-size: 0.9rem;
+  gap: 0.3rem;
+  font-size: 0.88rem;
+  color: var(--c2);
+  font-weight: 500;
 }
 
 .login input {
   font: inherit;
-  padding: 0.5rem 0.6rem;
-  border: 1px solid var(--color-3);
-  border-radius: 4px;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--c3);
+  border-radius: 8px;
+  transition: border-color var(--transition), box-shadow var(--transition);
+  background: #fafbfd;
 }
 
-.barra-superior {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  padding-bottom: 0.5rem;
-  border-bottom: 2px solid var(--color-3);
-}
-
-.barra-superior h1 {
-  margin: 0;
-  font-size: 1.2rem;
-  flex: 1;
-}
-
-.usuario-actual {
-  color: var(--color-2);
-  font-size: 0.9rem;
+.login input:focus {
+  outline: none;
+  border-color: var(--c1);
+  box-shadow: 0 0 0 3px rgba(74, 95, 127, 0.15);
+  background: #fff;
 }
 
 .etiqueta {
   display: inline-block;
-  background: var(--color-5);
-  border: 1px solid var(--color-4);
-  border-radius: 4px;
-  padding: 0.1rem 0.4rem;
+  background: var(--c5);
+  border: 1px solid var(--c4);
+  border-radius: 6px;
+  padding: 0.15rem 0.5rem;
   margin-right: 0.3rem;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
+  color: var(--c1);
 }
 
 fieldset {
-  border: 1px solid var(--color-4);
-  border-radius: 6px;
-  padding: 0.6rem;
+  border: 1px solid var(--c4);
+  border-radius: var(--radius);
+  padding: 0.8rem;
+  background: #fafbfd;
 }
 
 legend {
-  color: var(--color-1);
+  color: var(--c1);
   font-weight: 600;
-  padding: 0 0.4rem;
+  padding: 0 0.5rem;
+  font-size: 0.9rem;
 }
 
 ul {
@@ -315,16 +430,32 @@ ul {
 
 ul li {
   background: #fff;
-  border: 1px solid var(--color-4);
-  border-radius: 6px;
-  padding: 0.6rem 0.8rem;
-  margin-bottom: 0.4rem;
+  border: 1px solid var(--c4);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.5rem;
   display: flex;
   align-items: center;
   gap: 0.6rem;
   flex-wrap: wrap;
+  box-shadow: var(--shadow-sm);
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+
+ul li:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
 }
 
 ul li button {
   margin-left: auto;
+}
+
+/* ---------- spinners / carga ---------- */
+p {
+  color: var(--c2);
+}
+
+a {
+  color: var(--c1);
 }
