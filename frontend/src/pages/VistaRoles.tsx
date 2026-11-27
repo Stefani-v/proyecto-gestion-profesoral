@@ -40,18 +40,23 @@ export function VistaRoles() {
 
   useEffect(() => { void cargar(); }, []);
 
+  async function abrirEdicion(r: Rol) {
+    try {
+      const detalle = await pedirJson<Rol>(`/api/roles/${r.id}`);
+      setForm({ nombre: detalle.nombre, descripcion: detalle.descripcion ?? "" });
+      setPermisosEdit(new Set((detalle.permisos ?? []).map((p) => p.clave)));
+      setEditando(detalle);
+      setModo("editar");
+    } catch (e) {
+      setError(e instanceof ErrorApi ? e.message : "Error al cargar el rol.");
+    }
+  }
+
   function abrirNuevo() {
     setForm({ nombre: "", descripcion: "" });
     setPermisosEdit(new Set());
     setEditando(null);
     setModo("crear");
-  }
-
-  function abrirEdicion(r: Rol) {
-    setForm({ nombre: r.nombre, descripcion: r.descripcion ?? "" });
-    setPermisosEdit(new Set(r.permisos.map((p) => p.clave)));
-    setEditando(r);
-    setModo("editar");
   }
 
   function volver() {
@@ -70,7 +75,6 @@ export function VistaRoles() {
           method: "POST",
           body: JSON.stringify({ nombre: form.nombre, descripcion: form.descripcion || null }),
         });
-        // asignar permisos si se marcaron
         if (permisosEdit.size > 0) {
           await pedirJson(`/api/roles/${creado.id}/permisos`, {
             method: "PUT",
@@ -158,35 +162,19 @@ export function VistaRoles() {
       <button type="button" onClick={abrirNuevo}>
         + Nuevo rol
       </button>
-      <table>
-        <thead>
-          <tr>
-            <th>Id</th>
-            <th>Nombre</th>
-            <th>Descripción</th>
-            <th>Usuarios activos</th>
-            <th>Acciones</th>
-          </tr>
-        </thead>
-        <tbody>
-          {roles.map((r) => (
-            <tr key={r.id}>
-              <td>{r.id}</td>
-              <td>{r.nombre}</td>
-              <td>{r.descripcion}</td>
-              <td>{r.usuariosActivos}</td>
-              <td>
-                <button type="button" onClick={() => abrirEdicion(r)}>
-                  Editar
-                </button>{" "}
-                <button type="button" onClick={() => retirar(r)}>
-                  Retirar
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ul>
+        {roles.map((r) => (
+          <li key={r.id}>
+            <strong>{r.id}</strong> — {r.nombre} (usuarios activos: {r.usuariosActivos})
+            <button type="button" onClick={() => abrirEdicion(r)}>
+              Editar
+            </button>{" "}
+            <button type="button" onClick={() => retirar(r)}>
+              Retirar
+            </button>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
