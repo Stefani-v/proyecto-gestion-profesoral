@@ -165,7 +165,6 @@ export function VistaRoles() {
             <th>Nombre</th>
             <th>Descripción</th>
             <th>Usuarios activos</th>
-            <th>Permisos</th>
             <th>Acciones</th>
           </tr>
         </thead>
@@ -176,7 +175,6 @@ export function VistaRoles() {
               <td>{r.nombre}</td>
               <td>{r.descripcion}</td>
               <td>{r.usuariosActivos}</td>
-              <td>{r.permisos.map((p) => p.clave).join(", ")}</td>
               <td>
                 <button type="button" onClick={() => abrirEdicion(r)}>
                   Editar
